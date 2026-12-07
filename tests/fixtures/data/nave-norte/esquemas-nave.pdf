@@ -1,0 +1,3578 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R 18 0 R 20 0 R 22 0 R 24 0 R 26 0 R 28 0 R 30 0 R 32 0 R 34 0 R 36 0 R 38 0 R 40 0 R 42 0 R 44 0 R 46 0 R 48 0 R 50 0 R 52 0 R 54 0 R 56 0 R 58 0 R 60 0 R 62 0 R 64 0 R 66 0 R 68 0 R 70 0 R 72 0 R 74 0 R 76 0 R 78 0 R 80 0 R 82 0 R 84 0 R 86 0 R 88 0 R 90 0 R 92 0 R 94 0 R 96 0 R 98 0 R 100 0 R 102 0 R 104 0 R 106 0 R 108 0 R 110 0 R 112 0 R 114 0 R 116 0 R 118 0 R 120 0 R 122 0 R 124 0 R 126 0 R 128 0 R 130 0 R 132 0 R 134 0 R 136 0 R 138 0 R 140 0 R 142 0 R 144 0 R 146 0 R 148 0 R 150 0 R 152 0 R 154 0 R 156 0 R 158 0 R 160 0 R 162 0 R 164 0 R 166 0 R 168 0 R 170 0 R 172 0 R 174 0 R 176 0 R 178 0 R 180 0 R 182 0 R 184 0 R 186 0 R 188 0 R 190 0 R 192 0 R 194 0 R 196 0 R 198 0 R 200 0 R 202 0 R 204 0 R 206 0 R 208 0 R 210 0 R 212 0 R 214 0 R 216 0 R 218 0 R 220 0 R 222 0 R 224 0 R 226 0 R 228 0 R 230 0 R 232 0 R 234 0 R 236 0 R 238 0 R 240 0 R 242 0 R 244 0 R 246 0 R 248 0 R 250 0 R 252 0 R 254 0 R 256 0 R 258 0 R 260 0 R 262 0 R 264 0 R 266 0 R 268 0 R 270 0 R 272 0 R 274 0 R 276 0 R 278 0 R 280 0 R 282 0 R 284 0 R 286 0 R 288 0 R 290 0 R 292 0 R 294 0 R 296 0 R 298 0 R 300 0 R 302 0 R 304 0 R 306 0 R 308 0 R 310 0 R 312 0 R 314 0 R 316 0 R 318 0 R 320 0 R 322 0 R 324 0 R 326 0 R 328 0 R 330 0 R 332 0 R 334 0 R 336 0 R 338 0 R 340 0 R 342 0 R 344 0 R 346 0 R 348 0 R 350 0 R 352 0 R 354 0 R 356 0 R 358 0 R 360 0 R 362 0 R 364 0 R 366 0 R 368 0 R 370 0 R 372 0 R 374 0 R 376 0 R 378 0 R 380 0 R 382 0 R 384 0 R 386 0 R 388 0 R 390 0 R 392 0 R 394 0 R 396 0 R 398 0 R 400 0 R 402 0 R] /Count 200 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 268 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 1/20) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 388 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 2/20) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Bobina de -KM30 alimentada a 24 V DC) Tj T*
+(Contactor -KM3:A1 del motor principal) Tj T*
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 361 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 3/20) Tj T*
+(Cable de 2,5 mm2 desde X1:150 hasta -KM3:A1) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y120) Tj T*
+(Interruptor automático Q1.20 protege el circuito de mando) Tj T*
+(Bobina de =A1+P2-KM3 alimentada a 24 V DC) Tj T*
+(Borne X1:150 hacia la caja de conexiones) Tj T*
+ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 269 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 4/20) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Bobina de -KM3:A1 alimentada a 24 V DC) Tj T*
+(Contactor -KM3:A1 del motor principal) Tj T*
+(Cable de 2,5 mm2 desde X1:1 hasta -KM3) Tj T*
+ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 13 0 R >>
+endobj
+13 0 obj
+<< /Length 402 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 5/20) Tj T*
+(Relé térmico asociado a -KM3:A1, rearme manual) Tj T*
+(Bobina de -KM3:A1 alimentada a 24 V DC) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM30) Tj T*
+(Contactor -KM3 del motor principal) Tj T*
+(Salida de autómata %Q1.20 activa la electroválvula Y12) Tj T*
+(Interruptor automático Q12 protege el circuito de mando) Tj T*
+ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 15 0 R >>
+endobj
+15 0 obj
+<< /Length 303 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 6/20) Tj T*
+(Salida de autómata %Q1.20 activa la electroválvula Y12) Tj T*
+(Interruptor automático Q12 protege el circuito de mando) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 17 0 R >>
+endobj
+17 0 obj
+<< /Length 323 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 7/20) Tj T*
+(Bobina de -KM3:A1 alimentada a 24 V DC) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+18 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 19 0 R >>
+endobj
+19 0 obj
+<< /Length 391 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 8/20) Tj T*
+(Borne X1:150 hacia la caja de conexiones) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Cable de 2,5 mm2 desde X1:150 hasta -KM3) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+ET
+endstream
+endobj
+20 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 21 0 R >>
+endobj
+21 0 obj
+<< /Length 0 >>
+stream
+
+endstream
+endobj
+22 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 23 0 R >>
+endobj
+23 0 obj
+<< /Length 281 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 10/20) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y120) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM3) Tj T*
+(Borne X1:1 hacia la caja de conexiones) Tj T*
+ET
+endstream
+endobj
+24 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 25 0 R >>
+endobj
+25 0 obj
+<< /Length 356 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 11/20) Tj T*
+(Borne X1:150 hacia la caja de conexiones) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Contactor -KM3:A1 del motor principal) Tj T*
+ET
+endstream
+endobj
+26 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 27 0 R >>
+endobj
+27 0 obj
+<< /Length 404 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 12/20) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM3) Tj T*
+ET
+endstream
+endobj
+28 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 29 0 R >>
+endobj
+29 0 obj
+<< /Length 445 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 13/20) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Contactor -KM3 del motor principal) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Salida de autómata %Q1.20 activa la electroválvula Y12) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM30:A1) Tj T*
+(Contactor auxiliar -KA97 solo en esta hoja) Tj T*
+ET
+endstream
+endobj
+30 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 31 0 R >>
+endobj
+31 0 obj
+<< /Length 344 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 14/20) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Borne X1:1 hacia la caja de conexiones) Tj T*
+(Relé térmico asociado a =A1+P2-KM3, rearme manual) Tj T*
+(Entrada %I0.1 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+32 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 33 0 R >>
+endobj
+33 0 obj
+<< /Length 280 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 15/20) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM30) Tj T*
+(Contactor -KM30:A1 del motor principal) Tj T*
+ET
+endstream
+endobj
+34 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 35 0 R >>
+endobj
+35 0 obj
+<< /Length 416 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 16/20) Tj T*
+(Relé térmico asociado a -KM3:A1, rearme manual) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM3) Tj T*
+(Salida de autómata %Q1.20 activa la electroválvula Y12) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Borne X1:150 hacia la caja de conexiones) Tj T*
+ET
+endstream
+endobj
+36 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 37 0 R >>
+endobj
+37 0 obj
+<< /Length 396 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 17/20) Tj T*
+(Borne X1:150 hacia la caja de conexiones) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Contactor -KM3 del motor principal) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+38 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 39 0 R >>
+endobj
+39 0 obj
+<< /Length 275 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 18/20) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+(Contactor -KM3 del motor principal) Tj T*
+ET
+endstream
+endobj
+40 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 41 0 R >>
+endobj
+41 0 obj
+<< /Length 334 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 19/20) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Cable de 2,5 mm2 desde X1:150 hasta -KM3) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+ET
+endstream
+endobj
+42 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 43 0 R >>
+endobj
+43 0 obj
+<< /Length 284 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema eléctrico – Hoja 20/20) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM3) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+44 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 45 0 R >>
+endobj
+45 0 obj
+<< /Length 271 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 1/20) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+ET
+endstream
+endobj
+46 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 47 0 R >>
+endobj
+47 0 obj
+<< /Length 384 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 2/20) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+ET
+endstream
+endobj
+48 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 49 0 R >>
+endobj
+49 0 obj
+<< /Length 385 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 3/20) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+ET
+endstream
+endobj
+50 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 51 0 R >>
+endobj
+51 0 obj
+<< /Length 385 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 4/20) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Mando eléctrico de Y120 desde %Q1.20) Tj T*
+ET
+endstream
+endobj
+52 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 53 0 R >>
+endobj
+53 0 obj
+<< /Length 291 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 5/20) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+54 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 55 0 R >>
+endobj
+55 0 obj
+<< /Length 335 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 6/20) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+ET
+endstream
+endobj
+56 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 57 0 R >>
+endobj
+57 0 obj
+<< /Length 385 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 7/20) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+(Caudal de la bomba 30 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+58 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 59 0 R >>
+endobj
+59 0 obj
+<< /Length 383 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 8/20) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+ET
+endstream
+endobj
+60 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 61 0 R >>
+endobj
+61 0 obj
+<< /Length 282 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 9/20) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+ET
+endstream
+endobj
+62 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 63 0 R >>
+endobj
+63 0 obj
+<< /Length 326 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 10/20) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+ET
+endstream
+endobj
+64 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 65 0 R >>
+endobj
+65 0 obj
+<< /Length 386 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 11/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+ET
+endstream
+endobj
+66 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 67 0 R >>
+endobj
+67 0 obj
+<< /Length 296 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 12/20) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+68 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 69 0 R >>
+endobj
+69 0 obj
+<< /Length 321 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 13/20) Tj T*
+(Mando eléctrico de Y1 desde %Q1.20) Tj T*
+(Caudal de la bomba 30 l/min) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Borne de prueba X9:42 para el técnico) Tj T*
+ET
+endstream
+endobj
+70 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 71 0 R >>
+endobj
+71 0 obj
+<< /Length 306 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 14/20) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+72 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 73 0 R >>
+endobj
+73 0 obj
+<< /Length 281 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 15/20) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+74 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 75 0 R >>
+endobj
+75 0 obj
+<< /Length 385 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 16/20) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Caudal de la bomba 30 l/min) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+ET
+endstream
+endobj
+76 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 77 0 R >>
+endobj
+77 0 obj
+<< /Length 385 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 17/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Mando eléctrico de Y1 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+ET
+endstream
+endobj
+78 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 79 0 R >>
+endobj
+79 0 obj
+<< /Length 384 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 18/20) Tj T*
+(Caudal de la bomba 30 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+ET
+endstream
+endobj
+80 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 81 0 R >>
+endobj
+81 0 obj
+<< /Length 328 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 19/20) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Mando eléctrico de Y120 desde %Q1.20) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+ET
+endstream
+endobj
+82 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 83 0 R >>
+endobj
+83 0 obj
+<< /Length 284 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 15 – Esquema hidráulico – Hoja 20/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+ET
+endstream
+endobj
+84 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 85 0 R >>
+endobj
+85 0 obj
+<< /Length 363 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 1/20) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Bobina de -KM3:A1 alimentada a 24 V DC) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Relé térmico asociado a -KM3:A1, rearme manual) Tj T*
+ET
+endstream
+endobj
+86 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 87 0 R >>
+endobj
+87 0 obj
+<< /Length 395 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 2/20) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+(Contactor =A1+P2-KM3 del motor principal) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+88 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 89 0 R >>
+endobj
+89 0 obj
+<< /Length 293 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 3/20) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Interruptor automático Q1.20 protege el circuito de mando) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM30) Tj T*
+ET
+endstream
+endobj
+90 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 91 0 R >>
+endobj
+91 0 obj
+<< /Length 323 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 4/20) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Relé térmico asociado a -KM30:A1, rearme manual) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta =A1+P2-KM3) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+ET
+endstream
+endobj
+92 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 93 0 R >>
+endobj
+93 0 obj
+<< /Length 344 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 5/20) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM3:A1) Tj T*
+(Bobina de -KM30 alimentada a 24 V DC) Tj T*
+(Interruptor automático Q1.20 protege el circuito de mando) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y1) Tj T*
+ET
+endstream
+endobj
+94 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 95 0 R >>
+endobj
+95 0 obj
+<< /Length 296 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 6/20) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Borne X1:150 hacia la caja de conexiones) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y1) Tj T*
+ET
+endstream
+endobj
+96 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 97 0 R >>
+endobj
+97 0 obj
+<< /Length 0 >>
+stream
+
+endstream
+endobj
+98 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 99 0 R >>
+endobj
+99 0 obj
+<< /Length 336 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 8/20) Tj T*
+(Contactor =A1+P2-KM3 del motor principal) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM3) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Interruptor automático Q12 protege el circuito de mando) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+ET
+endstream
+endobj
+100 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 101 0 R >>
+endobj
+101 0 obj
+<< /Length 281 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 9/20) Tj T*
+(Cable de 2,5 mm2 desde X1:1 hasta -KM30) Tj T*
+(Relé térmico asociado a -KM3:A1, rearme manual) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+102 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 103 0 R >>
+endobj
+103 0 obj
+<< /Length 299 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 10/20) Tj T*
+(Contactor -KM3 del motor principal) Tj T*
+(Bobina de -KM3:A1 alimentada a 24 V DC) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y120) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+ET
+endstream
+endobj
+104 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 105 0 R >>
+endobj
+105 0 obj
+<< /Length 349 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 11/20) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Cable de 2,5 mm2 desde X1:150 hasta -KM3:A1) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+106 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 107 0 R >>
+endobj
+107 0 obj
+<< /Length 280 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 12/20) Tj T*
+(Relé térmico asociado a -KM3:A1, rearme manual) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Contactor -KM3 del motor principal) Tj T*
+(Borne X1:1 hacia la caja de conexiones) Tj T*
+ET
+endstream
+endobj
+108 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 109 0 R >>
+endobj
+109 0 obj
+<< /Length 364 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 13/20) Tj T*
+(Contactor -KM3 del motor principal) Tj T*
+(Cable de 2,5 mm2 desde X1:150 hasta -KM3) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+ET
+endstream
+endobj
+110 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 111 0 R >>
+endobj
+111 0 obj
+<< /Length 389 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 14/20) Tj T*
+(Bobina de -KM3:A1 alimentada a 24 V DC) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Relé térmico asociado a -KM30, rearme manual) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM3) Tj T*
+ET
+endstream
+endobj
+112 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 113 0 R >>
+endobj
+113 0 obj
+<< /Length 380 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 15/20) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Contactor -KM3 del motor principal) Tj T*
+(Cable de 2,5 mm2 desde X1:150 hasta -KM3) Tj T*
+(Relé térmico asociado a -KM30, rearme manual) Tj T*
+ET
+endstream
+endobj
+114 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 115 0 R >>
+endobj
+115 0 obj
+<< /Length 308 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 16/20) Tj T*
+(Borne X1:1 hacia la caja de conexiones) Tj T*
+(Interruptor automático Q12 protege el circuito de mando) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+116 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 117 0 R >>
+endobj
+117 0 obj
+<< /Length 414 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 17/20) Tj T*
+(Bobina de -KM30 alimentada a 24 V DC) Tj T*
+(Cable de 2,5 mm2 desde X1:1 hasta =A1+P2-KM3) Tj T*
+(Salida de autómata %Q1.20 activa la electroválvula Y1) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Contactor -KM30 del motor principal) Tj T*
+(electroválvula de purga Y88) Tj T*
+ET
+endstream
+endobj
+118 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 119 0 R >>
+endobj
+119 0 obj
+<< /Length 342 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 18/20) Tj T*
+(Relé térmico asociado a -KM30, rearme manual) Tj T*
+(Salida de autómata %Q1.20 activa la electroválvula Y120) Tj T*
+(Entrada %I0.1 confirma presión en el circuito) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Contactor =A1+P2-KM3 del motor principal) Tj T*
+ET
+endstream
+endobj
+120 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 121 0 R >>
+endobj
+121 0 obj
+<< /Length 391 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 19/20) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Bobina de -KM3:A1 alimentada a 24 V DC) Tj T*
+(Entrada %I0.1 confirma presión en el circuito) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Relé térmico asociado a -KM3:A1, rearme manual) Tj T*
+ET
+endstream
+endobj
+122 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 123 0 R >>
+endobj
+123 0 obj
+<< /Length 397 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema eléctrico – Hoja 20/20) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y120) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Bobina de =A1+P2-KM3 alimentada a 24 V DC) Tj T*
+(Contactor =A1+P2-KM3 del motor principal) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+ET
+endstream
+endobj
+124 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 125 0 R >>
+endobj
+125 0 obj
+<< /Length 346 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 1/20) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+126 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 127 0 R >>
+endobj
+127 0 obj
+<< /Length 340 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 2/20) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+128 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 129 0 R >>
+endobj
+129 0 obj
+<< /Length 291 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 3/20) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+ET
+endstream
+endobj
+130 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 131 0 R >>
+endobj
+131 0 obj
+<< /Length 262 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 4/20) Tj T*
+(Mando eléctrico de Y1 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+ET
+endstream
+endobj
+132 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 133 0 R >>
+endobj
+133 0 obj
+<< /Length 341 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 5/20) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+ET
+endstream
+endobj
+134 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 135 0 R >>
+endobj
+135 0 obj
+<< /Length 383 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 6/20) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+136 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 137 0 R >>
+endobj
+137 0 obj
+<< /Length 384 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 7/20) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+ET
+endstream
+endobj
+138 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 139 0 R >>
+endobj
+139 0 obj
+<< /Length 332 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 8/20) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+ET
+endstream
+endobj
+140 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 141 0 R >>
+endobj
+141 0 obj
+<< /Length 264 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 9/20) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Mando eléctrico de Y12 desde %Q1.20) Tj T*
+ET
+endstream
+endobj
+142 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 143 0 R >>
+endobj
+143 0 obj
+<< /Length 333 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 10/20) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Caudal de la bomba 30 l/min) Tj T*
+ET
+endstream
+endobj
+144 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 145 0 R >>
+endobj
+145 0 obj
+<< /Length 348 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 11/20) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+ET
+endstream
+endobj
+146 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 147 0 R >>
+endobj
+147 0 obj
+<< /Length 335 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 12/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+ET
+endstream
+endobj
+148 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 149 0 R >>
+endobj
+149 0 obj
+<< /Length 384 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 13/20) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+ET
+endstream
+endobj
+150 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 151 0 R >>
+endobj
+151 0 obj
+<< /Length 265 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 14/20) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+ET
+endstream
+endobj
+152 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 153 0 R >>
+endobj
+153 0 obj
+<< /Length 340 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 15/20) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+ET
+endstream
+endobj
+154 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 155 0 R >>
+endobj
+155 0 obj
+<< /Length 265 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 16/20) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+ET
+endstream
+endobj
+156 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 157 0 R >>
+endobj
+157 0 obj
+<< /Length 382 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 17/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Mando eléctrico de Y1 desde %Q1.2) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+158 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 159 0 R >>
+endobj
+159 0 obj
+<< /Length 333 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 18/20) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y1 desde %Q1.20) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Caudal de la bomba 30 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+ET
+endstream
+endobj
+160 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 161 0 R >>
+endobj
+161 0 obj
+<< /Length 324 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 19/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Mando eléctrico de Y1 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+ET
+endstream
+endobj
+162 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 163 0 R >>
+endobj
+163 0 obj
+<< /Length 330 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRENSA 5 – Esquema hidráulico – Hoja 20/20) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+ET
+endstream
+endobj
+164 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 165 0 R >>
+endobj
+165 0 obj
+<< /Length 271 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 1/20) Tj T*
+(Bobine de -KM3 alimentée en 24 V DC) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+ET
+endstream
+endobj
+166 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 167 0 R >>
+endobj
+167 0 obj
+<< /Length 389 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 2/20) Tj T*
+(Bobine de =A1+P2-KM3 alimentée en 24 V DC) Tj T*
+(Disjoncteur Q12 protège le circuit de commande) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y120) Tj T*
+ET
+endstream
+endobj
+168 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 169 0 R >>
+endobj
+169 0 obj
+<< /Length 374 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 3/20) Tj T*
+(Bobine de -KM3 alimentée en 24 V DC) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Contacteur -KM3:A1 du moteur principal) Tj T*
+(Disjoncteur Q12 protège le circuit de commande) Tj T*
+(Entrée %I0.1 confirme la pression du circuit) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y12) Tj T*
+ET
+endstream
+endobj
+170 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 171 0 R >>
+endobj
+171 0 obj
+<< /Length 375 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 4/20) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y1) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Bobine de -KM3:A1 alimentée en 24 V DC) Tj T*
+(Disjoncteur Q1.2 protège le circuit de commande) Tj T*
+(Contacteur -KM30 du moteur principal) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+ET
+endstream
+endobj
+172 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 173 0 R >>
+endobj
+173 0 obj
+<< /Length 280 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 5/20) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Bobine de -KM3 alimentée en 24 V DC) Tj T*
+(Disjoncteur Q1.2 protège le circuit de commande) Tj T*
+(Contacteur -KM30 du moteur principal) Tj T*
+ET
+endstream
+endobj
+174 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 175 0 R >>
+endobj
+175 0 obj
+<< /Length 323 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 6/20) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y1) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Bobine de -KM30 alimentée en 24 V DC) Tj T*
+(Disjoncteur Q1.20 protège le circuit de commande) Tj T*
+(Bornier X1:1 vers la boîte de jonction) Tj T*
+ET
+endstream
+endobj
+176 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 177 0 R >>
+endobj
+177 0 obj
+<< /Length 379 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 7/20) Tj T*
+(Contacteur =A1+P2-KM30 du moteur principal) Tj T*
+(Bobine de -KM3:A1 alimentée en 24 V DC) Tj T*
+(Sortie automate %Q1.20 pilote l'électrovanne Y120) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Disjoncteur Q1.2 protège le circuit de commande) Tj T*
+ET
+endstream
+endobj
+178 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 179 0 R >>
+endobj
+179 0 obj
+<< /Length 0 >>
+stream
+
+endstream
+endobj
+180 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 181 0 R >>
+endobj
+181 0 obj
+<< /Length 325 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 9/20) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Entrée %I0.1 confirme la pression du circuit) Tj T*
+(Bornier X1:1 vers la boîte de jonction) Tj T*
+(Contacteur =A1+P2-KM3 du moteur principal) Tj T*
+(Disjoncteur Q1.2 protège le circuit de commande) Tj T*
+ET
+endstream
+endobj
+182 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 183 0 R >>
+endobj
+183 0 obj
+<< /Length 283 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 10/20) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y1) Tj T*
+(Bobine de -KM3 alimentée en 24 V DC) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+ET
+endstream
+endobj
+184 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 185 0 R >>
+endobj
+185 0 obj
+<< /Length 283 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 11/20) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y12) Tj T*
+(Bornier X1:1 vers la boîte de jonction) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Bobine de -KM3 alimentée en 24 V DC) Tj T*
+ET
+endstream
+endobj
+186 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 187 0 R >>
+endobj
+187 0 obj
+<< /Length 365 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 12/20) Tj T*
+(Bornier X1:1 vers la boîte de jonction) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+(Disjoncteur Q1.20 protège le circuit de commande) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Bobine de -KM3 alimentée en 24 V DC) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+ET
+endstream
+endobj
+188 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 189 0 R >>
+endobj
+189 0 obj
+<< /Length 366 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 13/20) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y12) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Bobine de -KM30 alimentée en 24 V DC) Tj T*
+ET
+endstream
+endobj
+190 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 191 0 R >>
+endobj
+191 0 obj
+<< /Length 271 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 14/20) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Contacteur =A1+P2-KM30 du moteur principal) Tj T*
+(Bornier X1:1 vers la boîte de jonction) Tj T*
+(Voir détail au folio suivant) Tj T*
+ET
+endstream
+endobj
+192 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 193 0 R >>
+endobj
+193 0 obj
+<< /Length 368 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 15/20) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y120) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Bobine de -KM30:A1 alimentée en 24 V DC) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Appliquer du dégrippant sur l'axe) Tj T*
+ET
+endstream
+endobj
+194 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 195 0 R >>
+endobj
+195 0 obj
+<< /Length 322 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 16/20) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Disjoncteur Q1.2 protège le circuit de commande) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Bobine de =A1+P2-KM30 alimentée en 24 V DC) Tj T*
+(Contacteur -KM3:A1 du moteur principal) Tj T*
+ET
+endstream
+endobj
+196 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 197 0 R >>
+endobj
+197 0 obj
+<< /Length 300 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 17/20) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Bobine de =A1+P2-KM3 alimentée en 24 V DC) Tj T*
+(Disjoncteur Q1.2 protège le circuit de commande) Tj T*
+(Sortie automate %Q1.20 pilote l'électrovanne Y120) Tj T*
+ET
+endstream
+endobj
+198 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 199 0 R >>
+endobj
+199 0 obj
+<< /Length 283 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 18/20) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y1) Tj T*
+ET
+endstream
+endobj
+200 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 201 0 R >>
+endobj
+201 0 obj
+<< /Length 274 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 19/20) Tj T*
+(Bornier X1:150 vers la boîte de jonction) Tj T*
+(Contacteur -KM30:A1 du moteur principal) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y120) Tj T*
+ET
+endstream
+endobj
+202 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 203 0 R >>
+endobj
+203 0 obj
+<< /Length 365 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma électrique – Folio 20/20) Tj T*
+(Disjoncteur Q1.2 protège le circuit de commande) Tj T*
+(Bornier X1:1 vers la boîte de jonction) Tj T*
+(Entrée %I0.1 confirme la pression du circuit) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+(Bobine de -KM30 alimentée en 24 V DC) Tj T*
+ET
+endstream
+endobj
+204 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 205 0 R >>
+endobj
+205 0 obj
+<< /Length 360 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 1/20) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Électrovanne Y120 commande la descente du vérin) Tj T*
+(Débit de la pompe 20 l/min) Tj T*
+(Fin de course S4.7 position haute) Tj T*
+ET
+endstream
+endobj
+206 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 207 0 R >>
+endobj
+207 0 obj
+<< /Length 262 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 2/20) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+ET
+endstream
+endobj
+208 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 209 0 R >>
+endobj
+209 0 obj
+<< /Length 318 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 3/20) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+(Électrovanne Y1 commande la descente du vérin) Tj T*
+(Commande électrique de Y120 depuis %Q1.20) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+ET
+endstream
+endobj
+210 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 211 0 R >>
+endobj
+211 0 obj
+<< /Length 317 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 4/20) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+212 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 213 0 R >>
+endobj
+213 0 obj
+<< /Length 317 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 5/20) Tj T*
+(Électrovanne Y1 commande la descente du vérin) Tj T*
+(Débit de la pompe 15 l/min) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Commande électrique de Y120 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+214 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 215 0 R >>
+endobj
+215 0 obj
+<< /Length 262 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 6/20) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+ET
+endstream
+endobj
+216 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 217 0 R >>
+endobj
+217 0 obj
+<< /Length 317 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 7/20) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Débit de la pompe 20 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+218 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 219 0 R >>
+endobj
+219 0 obj
+<< /Length 317 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 8/20) Tj T*
+(Commande électrique de Y12 depuis %Q1.20) Tj T*
+(Électrovanne Y1 commande la descente du vérin) Tj T*
+(Débit de la pompe 20 l/min) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+ET
+endstream
+endobj
+220 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 221 0 R >>
+endobj
+221 0 obj
+<< /Length 269 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 9/20) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 20 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+ET
+endstream
+endobj
+222 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 223 0 R >>
+endobj
+223 0 obj
+<< /Length 317 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 10/20) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+(Électrovanne Y1 commande la descente du vérin) Tj T*
+(Commande électrique de Y1 depuis %Q1.20) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+ET
+endstream
+endobj
+224 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 225 0 R >>
+endobj
+225 0 obj
+<< /Length 317 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 11/20) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+(Électrovanne Y1 commande la descente du vérin) Tj T*
+ET
+endstream
+endobj
+226 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 227 0 R >>
+endobj
+227 0 obj
+<< /Length 318 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 12/20) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+(Commande électrique de Y12 depuis %Q1.20) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Électrovanne Y1 commande la descente du vérin) Tj T*
+ET
+endstream
+endobj
+228 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 229 0 R >>
+endobj
+229 0 obj
+<< /Length 318 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 13/20) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 20 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+230 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 231 0 R >>
+endobj
+231 0 obj
+<< /Length 263 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 14/20) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+ET
+endstream
+endobj
+232 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 233 0 R >>
+endobj
+233 0 obj
+<< /Length 268 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 15/20) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+(Électrovanne Y120 commande la descente du vérin) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+234 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 235 0 R >>
+endobj
+235 0 obj
+<< /Length 319 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 16/20) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Électrovanne Y120 commande la descente du vérin) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+ET
+endstream
+endobj
+236 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 237 0 R >>
+endobj
+237 0 obj
+<< /Length 318 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 17/20) Tj T*
+(Débit de la pompe 15 l/min) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+ET
+endstream
+endobj
+238 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 239 0 R >>
+endobj
+239 0 obj
+<< /Length 317 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 18/20) Tj T*
+(Électrovanne Y1 commande la descente du vérin) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+240 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 241 0 R >>
+endobj
+241 0 obj
+<< /Length 318 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 51 – Schéma hydraulique – Folio 19/20) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Débit de la pompe 20 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+242 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 243 0 R >>
+endobj
+243 0 obj
+<< /Length 0 >>
+stream
+
+endstream
+endobj
+244 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 245 0 R >>
+endobj
+245 0 obj
+<< /Length 334 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 1/20) Tj T*
+(Contactor -KM30:A1 del motor principal) Tj T*
+(Relé térmico asociado a -KM30, rearme manual) Tj T*
+(Salida de autómata %Q1.20 activa la electroválvula Y120) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+ET
+endstream
+endobj
+246 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 247 0 R >>
+endobj
+247 0 obj
+<< /Length 402 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 2/20) Tj T*
+(Interruptor automático Q12 protege el circuito de mando) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM3) Tj T*
+(Borne X1:150 hacia la caja de conexiones) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y1) Tj T*
+(Bobina de -KM30 alimentada a 24 V DC) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+ET
+endstream
+endobj
+248 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 249 0 R >>
+endobj
+249 0 obj
+<< /Length 275 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 3/20) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Bobina de =A1+P2-KM3 alimentada a 24 V DC) Tj T*
+(Relé térmico asociado a -KM3:A1, rearme manual) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+ET
+endstream
+endobj
+250 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 251 0 R >>
+endobj
+251 0 obj
+<< /Length 349 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 4/20) Tj T*
+(Bobina de -KM30:A1 alimentada a 24 V DC) Tj T*
+(Entrada %I0.1 confirma presión en el circuito) Tj T*
+(Cable de 2,5 mm2 desde X1:1 hasta -KM30) Tj T*
+(Relé térmico asociado a -KM30, rearme manual) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+ET
+endstream
+endobj
+252 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 253 0 R >>
+endobj
+253 0 obj
+<< /Length 335 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 5/20) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM30) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Relé térmico asociado a =A1+P2-KM3, rearme manual) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+ET
+endstream
+endobj
+254 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 255 0 R >>
+endobj
+255 0 obj
+<< /Length 270 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 6/20) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Borne X1:1 hacia la caja de conexiones) Tj T*
+(Cable de 2,5 mm2 desde X1:150 hasta -KM3) Tj T*
+ET
+endstream
+endobj
+256 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 257 0 R >>
+endobj
+257 0 obj
+<< /Length 380 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 7/20) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM3) Tj T*
+(Bobina de -KM30 alimentada a 24 V DC) Tj T*
+ET
+endstream
+endobj
+258 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 259 0 R >>
+endobj
+259 0 obj
+<< /Length 390 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 8/20) Tj T*
+(Contactor =A1+P2-KM30 del motor principal) Tj T*
+(Salida de autómata %Q1.20 activa la electroválvula Y12) Tj T*
+(Entrada %I0.1 confirma presión en el circuito) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta =A1+P2-KM3) Tj T*
+(Borne X1:1 hacia la caja de conexiones) Tj T*
+ET
+endstream
+endobj
+260 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 261 0 R >>
+endobj
+261 0 obj
+<< /Length 390 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 9/20) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Bobina de -KM30 alimentada a 24 V DC) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Contactor -KM3:A1 del motor principal) Tj T*
+(Cable de 2,5 mm2 desde X1:1 hasta -KM3:A1) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+ET
+endstream
+endobj
+262 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 263 0 R >>
+endobj
+263 0 obj
+<< /Length 444 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 10/20) Tj T*
+(Contactor =A1+P2-KM30 del motor principal) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Borne X1:150 hacia la caja de conexiones) Tj T*
+(Bobina de -KM30 alimentada a 24 V DC) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Cable de 2,5 mm2 desde X1:150 hasta -KM30:A1) Tj T*
+(Revisar el muñón del eje de la cuchilla) Tj T*
+ET
+endstream
+endobj
+264 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 265 0 R >>
+endobj
+265 0 obj
+<< /Length 386 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 11/20) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Bobina de =A1+P2-KM3 alimentada a 24 V DC) Tj T*
+(Cable de 2,5 mm2 desde X1:1 hasta -KM30) Tj T*
+ET
+endstream
+endobj
+266 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 267 0 R >>
+endobj
+267 0 obj
+<< /Length 389 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 12/20) Tj T*
+(Entrada %I0.1 confirma presión en el circuito) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM3) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y1) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+ET
+endstream
+endobj
+268 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 269 0 R >>
+endobj
+269 0 obj
+<< /Length 293 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 13/20) Tj T*
+(Entrada %I0.1 confirma presión en el circuito) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+ET
+endstream
+endobj
+270 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 271 0 R >>
+endobj
+271 0 obj
+<< /Length 299 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 14/20) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y1) Tj T*
+(Cable de 2,5 mm2 desde X1:1 hasta =A1+P2-KM3) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Contactor =A1+P2-KM3 del motor principal) Tj T*
+ET
+endstream
+endobj
+272 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 273 0 R >>
+endobj
+273 0 obj
+<< /Length 339 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 15/20) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+ET
+endstream
+endobj
+274 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 275 0 R >>
+endobj
+275 0 obj
+<< /Length 393 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 16/20) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Contactor -KM30:A1 del motor principal) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+ET
+endstream
+endobj
+276 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 277 0 R >>
+endobj
+277 0 obj
+<< /Length 394 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 17/20) Tj T*
+(Bobina de -KM30:A1 alimentada a 24 V DC) Tj T*
+(Interruptor automático Q1.20 protege el circuito de mando) Tj T*
+(Entrada %I0.1 confirma presión en el circuito) Tj T*
+(Contactor -KM3 del motor principal) Tj T*
+(Relé térmico asociado a -KM3, rearme manual) Tj T*
+(Cable de 2,5 mm2 desde X1:150 hasta -KM3) Tj T*
+ET
+endstream
+endobj
+278 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 279 0 R >>
+endobj
+279 0 obj
+<< /Length 345 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 18/20) Tj T*
+(Borne X1:15 hacia la caja de conexiones) Tj T*
+(Bobina de -KM30:A1 alimentada a 24 V DC) Tj T*
+(Salida de autómata %Q1.2 activa la electroválvula Y12) Tj T*
+(Relé térmico asociado a =A1+P2-KM3, rearme manual) Tj T*
+(Cable de 2,5 mm2 desde X1:1 hasta -KM3) Tj T*
+ET
+endstream
+endobj
+280 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 281 0 R >>
+endobj
+281 0 obj
+<< /Length 332 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 19/20) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Ver detalle en la hoja siguiente) Tj T*
+(Cable de 2,5 mm2 desde X1:1 hasta -KM3) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Contactor -KM3 del motor principal) Tj T*
+ET
+endstream
+endobj
+282 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 283 0 R >>
+endobj
+283 0 obj
+<< /Length 399 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema eléctrico – Hoja 20/20) Tj T*
+(Bobina de -KM3 alimentada a 24 V DC) Tj T*
+(Interruptor automático Q1.2 protege el circuito de mando) Tj T*
+(Salida de autómata %Q1.20 activa la electroválvula Y12) Tj T*
+(Entrada %I0.0 confirma presión en el circuito) Tj T*
+(Cable de 2,5 mm2 desde X1:15 hasta -KM30) Tj T*
+(Marca interna del autómata %M12.3) Tj T*
+ET
+endstream
+endobj
+284 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 285 0 R >>
+endobj
+285 0 obj
+<< /Length 330 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 1/20) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y1 desde %Q1.2) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+ET
+endstream
+endobj
+286 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 287 0 R >>
+endobj
+287 0 obj
+<< /Length 384 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 2/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Electroválvula Y120 controla la bajada del cilindro) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Mando eléctrico de Y1 desde %Q1.2) Tj T*
+ET
+endstream
+endobj
+288 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 289 0 R >>
+endobj
+289 0 obj
+<< /Length 275 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 3/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+ET
+endstream
+endobj
+290 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 291 0 R >>
+endobj
+291 0 obj
+<< /Length 272 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 4/20) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Mando eléctrico de Y1 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+ET
+endstream
+endobj
+292 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 293 0 R >>
+endobj
+293 0 obj
+<< /Length 349 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 5/20) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+ET
+endstream
+endobj
+294 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 295 0 R >>
+endobj
+295 0 obj
+<< /Length 326 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 6/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Caudal de la bomba 30 l/min) Tj T*
+(Mando eléctrico de Y12 desde %Q1.20) Tj T*
+ET
+endstream
+endobj
+296 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 297 0 R >>
+endobj
+297 0 obj
+<< /Length 385 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 7/20) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+ET
+endstream
+endobj
+298 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 299 0 R >>
+endobj
+299 0 obj
+<< /Length 325 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 8/20) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+ET
+endstream
+endobj
+300 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 301 0 R >>
+endobj
+301 0 obj
+<< /Length 280 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 9/20) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+ET
+endstream
+endobj
+302 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 303 0 R >>
+endobj
+303 0 obj
+<< /Length 342 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 10/20) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+304 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 305 0 R >>
+endobj
+305 0 obj
+<< /Length 265 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 11/20) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+ET
+endstream
+endobj
+306 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 307 0 R >>
+endobj
+307 0 obj
+<< /Length 349 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 12/20) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+ET
+endstream
+endobj
+308 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 309 0 R >>
+endobj
+309 0 obj
+<< /Length 305 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 13/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+ET
+endstream
+endobj
+310 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 311 0 R >>
+endobj
+311 0 obj
+<< /Length 336 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 14/20) Tj T*
+(Mando eléctrico de Y120 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Caudal de la bomba 30 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+312 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 313 0 R >>
+endobj
+313 0 obj
+<< /Length 342 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 15/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Caudal de la bomba 20 l/min) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+ET
+endstream
+endobj
+314 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 315 0 R >>
+endobj
+315 0 obj
+<< /Length 298 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 16/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y1 desde %Q1.20) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+ET
+endstream
+endobj
+316 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 317 0 R >>
+endobj
+317 0 obj
+<< /Length 385 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 17/20) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+ET
+endstream
+endobj
+318 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 319 0 R >>
+endobj
+319 0 obj
+<< /Length 334 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 18/20) Tj T*
+(Electroválvula Y1 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Caudal de la bomba 25 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+ET
+endstream
+endobj
+320 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 321 0 R >>
+endobj
+321 0 obj
+<< /Length 385 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 19/20) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Mando eléctrico de Y12 desde %Q1.2) Tj T*
+(Caudal de la bomba 30 l/min) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Presostato de confirmación conectado a %I0.1) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+ET
+endstream
+endobj
+322 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 323 0 R >>
+endobj
+323 0 obj
+<< /Length 342 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(CIZALLA 3 – Esquema hidráulico – Hoja 20/20) Tj T*
+(Presión de tarado 180 bar en la válvula de seguridad) Tj T*
+(Caudal de la bomba 15 l/min) Tj T*
+(Filtro de retorno, revisar cada 500 horas) Tj T*
+(Electroválvula Y12 controla la bajada del cilindro) Tj T*
+(Presostato de confirmación conectado a %I0.0) Tj T*
+ET
+endstream
+endobj
+324 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 325 0 R >>
+endobj
+325 0 obj
+<< /Length 332 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 1/20) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Disjoncteur Q12 protège le circuit de commande) Tj T*
+(Bornier X1:150 vers la boîte de jonction) Tj T*
+(Bobine de -KM30 alimentée en 24 V DC) Tj T*
+(Contacteur -KM3:A1 du moteur principal) Tj T*
+ET
+endstream
+endobj
+326 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 327 0 R >>
+endobj
+327 0 obj
+<< /Length 346 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 2/20) Tj T*
+(Bobine de =A1+P2-KM3 alimentée en 24 V DC) Tj T*
+(Contacteur -KM3:A1 du moteur principal) Tj T*
+(Disjoncteur Q1.20 protège le circuit de commande) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Sortie automate %Q1.20 pilote l'électrovanne Y1) Tj T*
+ET
+endstream
+endobj
+328 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 329 0 R >>
+endobj
+329 0 obj
+<< /Length 0 >>
+stream
+
+endstream
+endobj
+330 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 331 0 R >>
+endobj
+331 0 obj
+<< /Length 286 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 4/20) Tj T*
+(Contacteur -KM30 du moteur principal) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Disjoncteur Q1.20 protège le circuit de commande) Tj T*
+ET
+endstream
+endobj
+332 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 333 0 R >>
+endobj
+333 0 obj
+<< /Length 367 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 5/20) Tj T*
+(Bornier X1:1 vers la boîte de jonction) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y12) Tj T*
+(Bobine de -KM3:A1 alimentée en 24 V DC) Tj T*
+ET
+endstream
+endobj
+334 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 335 0 R >>
+endobj
+335 0 obj
+<< /Length 327 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 6/20) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Entrée %I0.1 confirme la pression du circuit) Tj T*
+(Contacteur -KM30:A1 du moteur principal) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y12) Tj T*
+(Bobine de =A1+P2-KM3 alimentée en 24 V DC) Tj T*
+ET
+endstream
+endobj
+336 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 337 0 R >>
+endobj
+337 0 obj
+<< /Length 329 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 7/20) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Sortie automate %Q1.20 pilote l'électrovanne Y12) Tj T*
+(Disjoncteur Q12 protège le circuit de commande) Tj T*
+(Bobine de -KM3 alimentée en 24 V DC) Tj T*
+ET
+endstream
+endobj
+338 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 339 0 R >>
+endobj
+339 0 obj
+<< /Length 333 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 8/20) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y120) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Bornier X1:1 vers la boîte de jonction) Tj T*
+(Disjoncteur Q1.2 protège le circuit de commande) Tj T*
+ET
+endstream
+endobj
+340 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 341 0 R >>
+endobj
+341 0 obj
+<< /Length 269 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 9/20) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y12) Tj T*
+(Bornier X1:150 vers la boîte de jonction) Tj T*
+(Voir détail au folio suivant) Tj T*
+ET
+endstream
+endobj
+342 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 343 0 R >>
+endobj
+343 0 obj
+<< /Length 376 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 10/20) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+(Bobine de =A1+P2-KM30 alimentée en 24 V DC) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y120) Tj T*
+(Disjoncteur Q12 protège le circuit de commande) Tj T*
+ET
+endstream
+endobj
+344 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 345 0 R >>
+endobj
+345 0 obj
+<< /Length 274 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 11/20) Tj T*
+(Contacteur =A1+P2-KM3 du moteur principal) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Bobine de =A1+P2-KM3 alimentée en 24 V DC) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+ET
+endstream
+endobj
+346 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 347 0 R >>
+endobj
+347 0 obj
+<< /Length 312 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 12/20) Tj T*
+(Entrée %I0.1 confirme la pression du circuit) Tj T*
+(Bobine de -KM30 alimentée en 24 V DC) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+(Bornier X1:150 vers la boîte de jonction) Tj T*
+ET
+endstream
+endobj
+348 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 349 0 R >>
+endobj
+349 0 obj
+<< /Length 279 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 13/20) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Bornier X1:150 vers la boîte de jonction) Tj T*
+(Disjoncteur Q1.2 protège le circuit de commande) Tj T*
+(Voir détail au folio suivant) Tj T*
+ET
+endstream
+endobj
+350 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 351 0 R >>
+endobj
+351 0 obj
+<< /Length 388 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 14/20) Tj T*
+(Disjoncteur Q1.20 protège le circuit de commande) Tj T*
+(Contacteur -KM3 du moteur principal) Tj T*
+(Bobine de -KM30 alimentée en 24 V DC) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y12) Tj T*
+(Bornier X1:150 vers la boîte de jonction) Tj T*
+(Entrée %I0.1 confirme la pression du circuit) Tj T*
+ET
+endstream
+endobj
+352 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 353 0 R >>
+endobj
+353 0 obj
+<< /Length 380 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 15/20) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Contacteur -KM30 du moteur principal) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Disjoncteur Q1.20 protège le circuit de commande) Tj T*
+(Sortie automate %Q1.20 pilote l'électrovanne Y1) Tj T*
+(Voir détail au folio suivant) Tj T*
+ET
+endstream
+endobj
+354 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 355 0 R >>
+endobj
+355 0 obj
+<< /Length 271 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 16/20) Tj T*
+(Disjoncteur Q12 protège le circuit de commande) Tj T*
+(Bornier X1:15 vers la boîte de jonction) Tj T*
+(Bobine de -KM3:A1 alimentée en 24 V DC) Tj T*
+(Voir détail au folio suivant) Tj T*
+ET
+endstream
+endobj
+356 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 357 0 R >>
+endobj
+357 0 obj
+<< /Length 381 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 17/20) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y12) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Contacteur =A1+P2-KM3 du moteur principal) Tj T*
+(Bornier X1:1 vers la boîte de jonction) Tj T*
+(Contacteur =B2+P9-KM7 de l'armoire secondaire) Tj T*
+ET
+endstream
+endobj
+358 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 359 0 R >>
+endobj
+359 0 obj
+<< /Length 382 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 18/20) Tj T*
+(Disjoncteur Q1.2 protège le circuit de commande) Tj T*
+(Sortie automate %Q1.20 pilote l'électrovanne Y120) Tj T*
+(Entrée %I0.0 confirme la pression du circuit) Tj T*
+(Bornier X1:150 vers la boîte de jonction) Tj T*
+(Contacteur -KM30 du moteur principal) Tj T*
+(Voir détail au folio suivant) Tj T*
+ET
+endstream
+endobj
+360 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 361 0 R >>
+endobj
+361 0 obj
+<< /Length 288 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 19/20) Tj T*
+(Contacteur -KM30 du moteur principal) Tj T*
+(Entrée %I0.1 confirme la pression du circuit) Tj T*
+(Bornier X1:150 vers la boîte de jonction) Tj T*
+(Sortie automate %Q1.20 pilote l'électrovanne Y12) Tj T*
+ET
+endstream
+endobj
+362 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 363 0 R >>
+endobj
+363 0 obj
+<< /Length 287 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma électrique – Folio 20/20) Tj T*
+(Entrée %I0.1 confirme la pression du circuit) Tj T*
+(Voir détail au folio suivant) Tj T*
+(Sortie automate %Q1.2 pilote l'électrovanne Y12) Tj T*
+(Disjoncteur Q1.20 protège le circuit de commande) Tj T*
+ET
+endstream
+endobj
+364 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 365 0 R >>
+endobj
+365 0 obj
+<< /Length 269 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 1/20) Tj T*
+(Électrovanne Y120 commande la descente du vérin) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Commande électrique de Y120 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+366 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 367 0 R >>
+endobj
+367 0 obj
+<< /Length 320 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 2/20) Tj T*
+(Électrovanne Y120 commande la descente du vérin) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Commande électrique de Y12 depuis %Q1.20) Tj T*
+(Débit de la pompe 15 l/min) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+ET
+endstream
+endobj
+368 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 369 0 R >>
+endobj
+369 0 obj
+<< /Length 318 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 3/20) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+(Débit de la pompe 15 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Électrovanne Y120 commande la descente du vérin) Tj T*
+(Commande électrique de Y1 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+370 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 371 0 R >>
+endobj
+371 0 obj
+<< /Length 262 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 4/20) Tj T*
+(Commande électrique de Y1 depuis %Q1.2) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+ET
+endstream
+endobj
+372 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 373 0 R >>
+endobj
+373 0 obj
+<< /Length 319 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 5/20) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+(Commande électrique de Y120 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+374 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 375 0 R >>
+endobj
+375 0 obj
+<< /Length 318 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 6/20) Tj T*
+(Débit de la pompe 20 l/min) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+ET
+endstream
+endobj
+376 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 377 0 R >>
+endobj
+377 0 obj
+<< /Length 273 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 7/20) Tj T*
+(Débit de la pompe 15 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+ET
+endstream
+endobj
+378 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 379 0 R >>
+endobj
+379 0 obj
+<< /Length 318 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 8/20) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+ET
+endstream
+endobj
+380 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 381 0 R >>
+endobj
+381 0 obj
+<< /Length 317 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 9/20) Tj T*
+(Commande électrique de Y1 depuis %Q1.2) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+ET
+endstream
+endobj
+382 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 383 0 R >>
+endobj
+383 0 obj
+<< /Length 271 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 10/20) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+ET
+endstream
+endobj
+384 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 385 0 R >>
+endobj
+385 0 obj
+<< /Length 319 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 11/20) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Débit de la pompe 20 l/min) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+386 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 387 0 R >>
+endobj
+387 0 obj
+<< /Length 320 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 12/20) Tj T*
+(Commande électrique de Y120 depuis %Q1.2) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+ET
+endstream
+endobj
+388 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 389 0 R >>
+endobj
+389 0 obj
+<< /Length 319 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 13/20) Tj T*
+(Commande électrique de Y12 depuis %Q1.20) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Électrovanne Y1 commande la descente du vérin) Tj T*
+ET
+endstream
+endobj
+390 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 391 0 R >>
+endobj
+391 0 obj
+<< /Length 320 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 14/20) Tj T*
+(Pressostat de contrôle relié à %I0.1) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Commande électrique de Y12 depuis %Q1.20) Tj T*
+(Débit de la pompe 30 l/min) Tj T*
+ET
+endstream
+endobj
+392 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 393 0 R >>
+endobj
+393 0 obj
+<< /Length 319 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 15/20) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+ET
+endstream
+endobj
+394 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 395 0 R >>
+endobj
+395 0 obj
+<< /Length 319 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 16/20) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Débit de la pompe 15 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+ET
+endstream
+endobj
+396 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 397 0 R >>
+endobj
+397 0 obj
+<< /Length 268 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 17/20) Tj T*
+(Commande électrique de Y12 depuis %Q1.2) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+ET
+endstream
+endobj
+398 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 399 0 R >>
+endobj
+399 0 obj
+<< /Length 320 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 18/20) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Commande électrique de Y120 depuis %Q1.2) Tj T*
+(Débit de la pompe 25 l/min) Tj T*
+(Électrovanne Y12 commande la descente du vérin) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+ET
+endstream
+endobj
+400 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 401 0 R >>
+endobj
+401 0 obj
+<< /Length 0 >>
+stream
+
+endstream
+endobj
+402 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 403 0 R >>
+endobj
+403 0 obj
+<< /Length 270 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PLIEUSE 12 – Schéma hydraulique – Folio 20/20) Tj T*
+(Pressostat de contrôle relié à %I0.0) Tj T*
+(Débit de la pompe 20 l/min) Tj T*
+(Pression de tarage 180 bar sur le limiteur) Tj T*
+(Électrovanne Y1 commande la descente du vérin) Tj T*
+ET
+endstream
+endobj
+xref
+0 404
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000001666 00000 n 
+0000001763 00000 n 
+0000001889 00000 n 
+0000002208 00000 n 
+0000002334 00000 n 
+0000002773 00000 n 
+0000002899 00000 n 
+0000003311 00000 n 
+0000003439 00000 n 
+0000003760 00000 n 
+0000003888 00000 n 
+0000004342 00000 n 
+0000004470 00000 n 
+0000004825 00000 n 
+0000004953 00000 n 
+0000005328 00000 n 
+0000005456 00000 n 
+0000005899 00000 n 
+0000006027 00000 n 
+0000006077 00000 n 
+0000006205 00000 n 
+0000006538 00000 n 
+0000006666 00000 n 
+0000007074 00000 n 
+0000007202 00000 n 
+0000007658 00000 n 
+0000007786 00000 n 
+0000008283 00000 n 
+0000008411 00000 n 
+0000008807 00000 n 
+0000008935 00000 n 
+0000009267 00000 n 
+0000009395 00000 n 
+0000009863 00000 n 
+0000009991 00000 n 
+0000010439 00000 n 
+0000010567 00000 n 
+0000010894 00000 n 
+0000011022 00000 n 
+0000011408 00000 n 
+0000011536 00000 n 
+0000011872 00000 n 
+0000012000 00000 n 
+0000012323 00000 n 
+0000012451 00000 n 
+0000012887 00000 n 
+0000013015 00000 n 
+0000013452 00000 n 
+0000013580 00000 n 
+0000014017 00000 n 
+0000014145 00000 n 
+0000014488 00000 n 
+0000014616 00000 n 
+0000015003 00000 n 
+0000015131 00000 n 
+0000015568 00000 n 
+0000015696 00000 n 
+0000016131 00000 n 
+0000016259 00000 n 
+0000016593 00000 n 
+0000016721 00000 n 
+0000017099 00000 n 
+0000017227 00000 n 
+0000017665 00000 n 
+0000017793 00000 n 
+0000018141 00000 n 
+0000018269 00000 n 
+0000018642 00000 n 
+0000018770 00000 n 
+0000019128 00000 n 
+0000019256 00000 n 
+0000019589 00000 n 
+0000019717 00000 n 
+0000020154 00000 n 
+0000020282 00000 n 
+0000020719 00000 n 
+0000020847 00000 n 
+0000021283 00000 n 
+0000021411 00000 n 
+0000021791 00000 n 
+0000021919 00000 n 
+0000022255 00000 n 
+0000022383 00000 n 
+0000022798 00000 n 
+0000022926 00000 n 
+0000023373 00000 n 
+0000023501 00000 n 
+0000023846 00000 n 
+0000023974 00000 n 
+0000024349 00000 n 
+0000024477 00000 n 
+0000024873 00000 n 
+0000025001 00000 n 
+0000025349 00000 n 
+0000025477 00000 n 
+0000025527 00000 n 
+0000025655 00000 n 
+0000026043 00000 n 
+0000026173 00000 n 
+0000026507 00000 n 
+0000026637 00000 n 
+0000026989 00000 n 
+0000027119 00000 n 
+0000027521 00000 n 
+0000027651 00000 n 
+0000027984 00000 n 
+0000028114 00000 n 
+0000028531 00000 n 
+0000028661 00000 n 
+0000029103 00000 n 
+0000029233 00000 n 
+0000029666 00000 n 
+0000029796 00000 n 
+0000030157 00000 n 
+0000030287 00000 n 
+0000030754 00000 n 
+0000030884 00000 n 
+0000031279 00000 n 
+0000031409 00000 n 
+0000031853 00000 n 
+0000031983 00000 n 
+0000032433 00000 n 
+0000032563 00000 n 
+0000032962 00000 n 
+0000033092 00000 n 
+0000033485 00000 n 
+0000033615 00000 n 
+0000033959 00000 n 
+0000034089 00000 n 
+0000034404 00000 n 
+0000034534 00000 n 
+0000034928 00000 n 
+0000035058 00000 n 
+0000035494 00000 n 
+0000035624 00000 n 
+0000036061 00000 n 
+0000036191 00000 n 
+0000036576 00000 n 
+0000036706 00000 n 
+0000037023 00000 n 
+0000037153 00000 n 
+0000037539 00000 n 
+0000037669 00000 n 
+0000038070 00000 n 
+0000038200 00000 n 
+0000038588 00000 n 
+0000038718 00000 n 
+0000039155 00000 n 
+0000039285 00000 n 
+0000039603 00000 n 
+0000039733 00000 n 
+0000040126 00000 n 
+0000040256 00000 n 
+0000040574 00000 n 
+0000040704 00000 n 
+0000041139 00000 n 
+0000041269 00000 n 
+0000041655 00000 n 
+0000041785 00000 n 
+0000042162 00000 n 
+0000042292 00000 n 
+0000042675 00000 n 
+0000042805 00000 n 
+0000043129 00000 n 
+0000043259 00000 n 
+0000043701 00000 n 
+0000043831 00000 n 
+0000044258 00000 n 
+0000044388 00000 n 
+0000044816 00000 n 
+0000044946 00000 n 
+0000045279 00000 n 
+0000045409 00000 n 
+0000045785 00000 n 
+0000045915 00000 n 
+0000046347 00000 n 
+0000046477 00000 n 
+0000046528 00000 n 
+0000046658 00000 n 
+0000047036 00000 n 
+0000047166 00000 n 
+0000047502 00000 n 
+0000047632 00000 n 
+0000047968 00000 n 
+0000048098 00000 n 
+0000048516 00000 n 
+0000048646 00000 n 
+0000049065 00000 n 
+0000049195 00000 n 
+0000049519 00000 n 
+0000049649 00000 n 
+0000050070 00000 n 
+0000050200 00000 n 
+0000050575 00000 n 
+0000050705 00000 n 
+0000051058 00000 n 
+0000051188 00000 n 
+0000051524 00000 n 
+0000051654 00000 n 
+0000051981 00000 n 
+0000052111 00000 n 
+0000052529 00000 n 
+0000052659 00000 n 
+0000053072 00000 n 
+0000053202 00000 n 
+0000053517 00000 n 
+0000053647 00000 n 
+0000054018 00000 n 
+0000054148 00000 n 
+0000054518 00000 n 
+0000054648 00000 n 
+0000055018 00000 n 
+0000055148 00000 n 
+0000055463 00000 n 
+0000055593 00000 n 
+0000055963 00000 n 
+0000056093 00000 n 
+0000056463 00000 n 
+0000056593 00000 n 
+0000056915 00000 n 
+0000057045 00000 n 
+0000057415 00000 n 
+0000057545 00000 n 
+0000057915 00000 n 
+0000058045 00000 n 
+0000058416 00000 n 
+0000058546 00000 n 
+0000058917 00000 n 
+0000059047 00000 n 
+0000059363 00000 n 
+0000059493 00000 n 
+0000059814 00000 n 
+0000059944 00000 n 
+0000060316 00000 n 
+0000060446 00000 n 
+0000060817 00000 n 
+0000060947 00000 n 
+0000061317 00000 n 
+0000061447 00000 n 
+0000061818 00000 n 
+0000061948 00000 n 
+0000061999 00000 n 
+0000062129 00000 n 
+0000062516 00000 n 
+0000062646 00000 n 
+0000063101 00000 n 
+0000063231 00000 n 
+0000063559 00000 n 
+0000063689 00000 n 
+0000064091 00000 n 
+0000064221 00000 n 
+0000064609 00000 n 
+0000064739 00000 n 
+0000065062 00000 n 
+0000065192 00000 n 
+0000065625 00000 n 
+0000065755 00000 n 
+0000066198 00000 n 
+0000066328 00000 n 
+0000066771 00000 n 
+0000066901 00000 n 
+0000067398 00000 n 
+0000067528 00000 n 
+0000067967 00000 n 
+0000068097 00000 n 
+0000068539 00000 n 
+0000068669 00000 n 
+0000069015 00000 n 
+0000069145 00000 n 
+0000069497 00000 n 
+0000069627 00000 n 
+0000070019 00000 n 
+0000070149 00000 n 
+0000070595 00000 n 
+0000070725 00000 n 
+0000071172 00000 n 
+0000071302 00000 n 
+0000071700 00000 n 
+0000071830 00000 n 
+0000072215 00000 n 
+0000072345 00000 n 
+0000072797 00000 n 
+0000072927 00000 n 
+0000073310 00000 n 
+0000073440 00000 n 
+0000073877 00000 n 
+0000074007 00000 n 
+0000074335 00000 n 
+0000074465 00000 n 
+0000074790 00000 n 
+0000074920 00000 n 
+0000075322 00000 n 
+0000075452 00000 n 
+0000075831 00000 n 
+0000075961 00000 n 
+0000076399 00000 n 
+0000076529 00000 n 
+0000076907 00000 n 
+0000077037 00000 n 
+0000077370 00000 n 
+0000077500 00000 n 
+0000077895 00000 n 
+0000078025 00000 n 
+0000078343 00000 n 
+0000078473 00000 n 
+0000078875 00000 n 
+0000079005 00000 n 
+0000079363 00000 n 
+0000079493 00000 n 
+0000079882 00000 n 
+0000080012 00000 n 
+0000080407 00000 n 
+0000080537 00000 n 
+0000080888 00000 n 
+0000081018 00000 n 
+0000081456 00000 n 
+0000081586 00000 n 
+0000081973 00000 n 
+0000082103 00000 n 
+0000082541 00000 n 
+0000082671 00000 n 
+0000083066 00000 n 
+0000083196 00000 n 
+0000083581 00000 n 
+0000083711 00000 n 
+0000084110 00000 n 
+0000084240 00000 n 
+0000084291 00000 n 
+0000084421 00000 n 
+0000084760 00000 n 
+0000084890 00000 n 
+0000085310 00000 n 
+0000085440 00000 n 
+0000085820 00000 n 
+0000085950 00000 n 
+0000086332 00000 n 
+0000086462 00000 n 
+0000086848 00000 n 
+0000086978 00000 n 
+0000087300 00000 n 
+0000087430 00000 n 
+0000087859 00000 n 
+0000087989 00000 n 
+0000088316 00000 n 
+0000088446 00000 n 
+0000088811 00000 n 
+0000088941 00000 n 
+0000089273 00000 n 
+0000089403 00000 n 
+0000089844 00000 n 
+0000089974 00000 n 
+0000090407 00000 n 
+0000090537 00000 n 
+0000090861 00000 n 
+0000090991 00000 n 
+0000091425 00000 n 
+0000091555 00000 n 
+0000091990 00000 n 
+0000092120 00000 n 
+0000092461 00000 n 
+0000092591 00000 n 
+0000092931 00000 n 
+0000093061 00000 n 
+0000093383 00000 n 
+0000093513 00000 n 
+0000093886 00000 n 
+0000094016 00000 n 
+0000094387 00000 n 
+0000094517 00000 n 
+0000094832 00000 n 
+0000094962 00000 n 
+0000095334 00000 n 
+0000095464 00000 n 
+0000095835 00000 n 
+0000095965 00000 n 
+0000096291 00000 n 
+0000096421 00000 n 
+0000096792 00000 n 
+0000096922 00000 n 
+0000097292 00000 n 
+0000097422 00000 n 
+0000097746 00000 n 
+0000097876 00000 n 
+0000098248 00000 n 
+0000098378 00000 n 
+0000098751 00000 n 
+0000098881 00000 n 
+0000099253 00000 n 
+0000099383 00000 n 
+0000099756 00000 n 
+0000099886 00000 n 
+0000100258 00000 n 
+0000100388 00000 n 
+0000100760 00000 n 
+0000100890 00000 n 
+0000101211 00000 n 
+0000101341 00000 n 
+0000101714 00000 n 
+0000101844 00000 n 
+0000101895 00000 n 
+0000102025 00000 n 
+trailer
+<< /Size 404 /Root 1 0 R >>
+startxref
+102348
+%%EOF

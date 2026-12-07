@@ -3,7 +3,7 @@
 Servidor personal para buscar y leer PDFs de máquinas (esquemas eléctricos e
 hidráulicos) desde el móvil durante una avería. Prototipo de un solo usuario.
 
-> Estado: Fase 0 (esqueleto). Ver [ROADMAP.md](ROADMAP.md).
+> Estado: Fase 1 (indexar y buscar en terminal). Ver [ROADMAP.md](ROADMAP.md).
 
 ## Requisitos (Gentoo)
 
@@ -33,11 +33,34 @@ El índice se puede borrar y regenerar siempre. Nunca subas PDFs reales ni el
 
 ```sh
 cargo build --release
-archivman index                    # indexa la carpeta de datos
-archivman search "prensa 15"       # busca desde la terminal
-archivman serve --port 8080        # servidor web en 127.0.0.1
-archivman --data ruta/otra index   # otra carpeta de datos
+archivman index                    # (re)crea el índice e informa de páginas sin texto
+archivman search prensa 15         # sin comillas
+archivman search -KM3              # las referencias no son opciones
+archivman search --limit 30 X1:15  # las opciones van ANTES de la consulta
+archivman --data otra/ruta index   # otra carpeta de datos
+archivman serve --port 8080        # servidor web en 127.0.0.1 (fase 2)
 ```
+
+El índice vive en `~/.cache/archivman/indice` (se cambia con `--index`). Se
+borra y se regenera entero en cada `index`; solo se borra una carpeta vacía o
+que ya sea un índice.
+
+### Cómo se busca
+
+- Un resultado es una página: máquina (carpeta), archivo, página y fragmento.
+- Sin distinguir mayúsculas ni acentos: `electrovalvula` = `Electroválvula`.
+- Todas las palabras deben aparecer (en el texto o en el nombre de la carpeta);
+  las páginas donde aparecen juntas y en orden salen antes.
+- Nada se interpreta como sintaxis: `-KM3`, `X1:15` o `texto:Y12` se buscan tal cual.
+
+| En el PDF | Se encuentra con | Nunca con |
+|---|---|---|
+| `-KM3` | `KM3`, `-KM3` | `KM30` |
+| `X1:15` | `X1:15`, `X1` | `15`, `X1:150` |
+| `-KM3:A1` | `KM3:A1`, `KM3` | `A1` |
+| `=A1+P2-KM3` | entera, `+P2-KM3`, `KM3`, `=A1`… | `A1`, `P2` |
+| `%Q1.2` | `%Q1.2`, `Q1.2` | `Q1.20` |
+| `prensa-15` | `prensa-15`, `prensa 15` | `prensa 5` |
 
 ## Seguridad
 
@@ -46,8 +69,9 @@ archivman --data ruta/otra index   # otra carpeta de datos
 
 ## Desarrollo
 
-Los PDFs de prueba son inventados y están en `tests/fixtures/data/`. Se
-regeneran con:
+Los PDFs de prueba son inventados y están en `tests/fixtures/data/`, entre ellos
+uno de 200 páginas con cinco máquinas en español y francés. `esperado.tsv` dice
+en qué página está cada referencia y lo usan los tests. Se regeneran con:
 
 ```sh
 python3 tests/fixtures/generar.py

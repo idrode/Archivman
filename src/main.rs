@@ -1,13 +1,9 @@
 //! archivman: buscar y leer PDFs de máquinas desde el móvil.
 
-mod extract;
-mod index;
-mod search;
-mod web;
-
 use std::path::PathBuf;
 
 use anyhow::Result;
+use archivman::{index, search, web};
 use clap::{Parser, Subcommand};
 use tracing_subscriber::EnvFilter;
 
@@ -21,6 +17,10 @@ struct Cli {
     #[arg(long, global = true, default_value_os_t = carpeta_datos_por_defecto())]
     data: PathBuf,
 
+    /// Carpeta del índice (se puede borrar y regenerar siempre)
+    #[arg(long, global = true, default_value_os_t = index::carpeta_por_defecto())]
+    index: PathBuf,
+
     #[command(subcommand)]
     orden: Orden,
 }
@@ -30,9 +30,24 @@ enum Orden {
     /// Indexa (o regenera) el índice a partir de los PDFs
     Index,
     /// Busca en el índice desde la terminal
+    #[command(
+        after_help = "Ejemplos:\n  archivman search prensa 15\n  archivman search -KM3\n  \
+                            archivman search --limit 30 X1:15\n\n\
+                            Las opciones van antes de la consulta: todo lo que va detrás \
+                            se busca tal cual."
+    )]
     Search {
-        /// Texto a buscar, por ejemplo "prensa 15" o "-KM3"
-        consulta: String,
+        /// Número máximo de resultados
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+        /// Texto a buscar, por ejemplo prensa 15, -KM3 o X1:15 (sin comillas)
+        #[arg(
+            required = true,
+            num_args = 1..,
+            trailing_var_arg = true,
+            allow_hyphen_values = true
+        )]
+        consulta: Vec<String>,
     },
     /// Arranca el servidor web (solo en 127.0.0.1)
     Serve {
@@ -52,14 +67,17 @@ fn carpeta_datos_por_defecto() -> PathBuf {
 fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("warn")),
         )
+        .with_writer(std::io::stderr)
         .init();
 
     let cli = Cli::parse();
     match cli.orden {
-        Orden::Index => index::ejecutar(&cli.data),
-        Orden::Search { consulta } => search::ejecutar(&cli.data, &consulta),
+        Orden::Index => index::ejecutar(&cli.data, &cli.index),
+        Orden::Search { limit, consulta } => {
+            search::ejecutar(&cli.index, &consulta.join(" "), limit)
+        }
         Orden::Serve { port } => web::ejecutar(&cli.data, port),
     }
 }

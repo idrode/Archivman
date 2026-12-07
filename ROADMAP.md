@@ -9,11 +9,11 @@
 Hecho cuando: compila y `--help` muestra los tres subcomandos.
 
 ## Fase 1: Indexar y buscar en terminal
-- [ ] Extraer texto página por página
-- [ ] Índice tantivy (máquina, archivo, página, texto)
-- [ ] `search "prensa 15"` con fragmentos
-- [ ] Informe de páginas sin texto
-- [ ] Tests de referencias, acentos y nombres de máquina
+- [x] Extraer texto página por página
+- [x] Índice tantivy (máquina, archivo, página, texto)
+- [x] `search "prensa 15"` con fragmentos
+- [x] Informe de páginas sin texto
+- [x] Tests de referencias, acentos y nombres de máquina
 
 Hecho cuando: con tus PDFs reales (los pruebas tú) encuentras una referencia
 y la página es correcta.
