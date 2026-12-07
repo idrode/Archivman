@@ -1,0 +1,12 @@
+/target
+
+# Índice generado (se puede borrar y regenerar)
+/indice/
+*.tantivy
+
+# Nunca subir PDFs reales; solo los inventados de tests/fixtures
+*.pdf
+!tests/fixtures/**/*.pdf
+
+# Datos reales (viven fuera del repo, pero por si acaso)
+archivman-data/

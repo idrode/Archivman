@@ -1,0 +1,62 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 165 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(PRESSE 07 - SCHÉMA ÉLECTRIQUE) Tj T*
+(Sectionneur général Q1.2) Tj T*
+(Contacteur de ligne -KM3, électrovanne de sécurité Y12) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 0 >>
+stream
+
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 123 >>
+stream
+BT /F1 12 Tf 16 TL 50 780 Td
+(Défaut fréquent : pressostat -B4 déréglé) Tj T*
+(Vérifier le câblage du relais -K15) Tj T*
+ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000133 00000 n 
+0000000230 00000 n 
+0000000356 00000 n 
+0000000572 00000 n 
+0000000698 00000 n 
+0000000747 00000 n 
+0000000873 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+1047
+%%EOF
