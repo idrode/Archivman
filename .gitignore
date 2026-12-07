@@ -4,9 +4,10 @@
 /indice/
 *.tantivy
 
-# Nunca subir PDFs reales; solo los inventados de tests/fixtures
+# Nunca subir PDFs reales; solo los inventados de tests/fixtures y ejemplos
 *.pdf
 !tests/fixtures/**/*.pdf
+!ejemplos/**/*.pdf
 
 # Datos reales (viven fuera del repo, pero por si acaso)
 archivman-data/

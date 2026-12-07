@@ -78,6 +78,6 @@ fn main() -> Result<()> {
         Orden::Search { limit, consulta } => {
             search::ejecutar(&cli.index, &consulta.join(" "), limit)
         }
-        Orden::Serve { port } => web::ejecutar(&cli.data, port),
+        Orden::Serve { port } => web::ejecutar(&cli.data, &cli.index, port),
     }
 }

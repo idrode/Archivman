@@ -21,14 +21,21 @@ use crate::tokens;
 const PESO_FRASE: f32 = 3.0;
 const MAX_FRAGMENTO: usize = 160;
 
-#[derive(Debug)]
+/// Trozo del fragmento de contexto; `resaltado` si es lo que se buscó.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Trozo {
+    pub texto: String,
+    pub resaltado: bool,
+}
+
+#[derive(Debug, serde::Serialize)]
 pub struct Resultado {
     pub maquina: String,
     pub archivo: String,
     pub pagina: u64,
     pub puntuacion: f32,
-    /// Fragmento de contexto en trozos: (texto, resaltado).
-    pub fragmento: Vec<(String, bool)>,
+    /// Fragmento de contexto en trozos.
+    pub fragmento: Vec<Trozo>,
 }
 
 pub fn abrir(dir_indice: &Path) -> Result<Index> {
@@ -103,15 +110,27 @@ pub fn buscar(dir_indice: &Path, consulta: &str, limite: usize) -> Result<Vec<Re
         let texto = texto_de(campos.texto);
         let snippet = generador.snippet(&texto);
         let fragmento = if snippet.is_empty() {
-            vec![(principio(&texto, MAX_FRAGMENTO), false)]
+            vec![Trozo {
+                texto: principio(&texto, MAX_FRAGMENTO),
+                resaltado: false,
+            }]
         } else {
             let mut partes = trocear(snippet.fragment(), snippet.highlighted());
             let rango = snippet.fragment_range();
             if rango.start > 0 {
-                partes.insert(0, ("…".to_string(), false));
+                partes.insert(
+                    0,
+                    Trozo {
+                        texto: "…".into(),
+                        resaltado: false,
+                    },
+                );
             }
             if rango.end < texto.trim_end().len() {
-                partes.push(("…".to_string(), false));
+                partes.push(Trozo {
+                    texto: "…".into(),
+                    resaltado: false,
+                });
             }
             partes
         };
@@ -143,7 +162,7 @@ fn principio(texto: &str, max: usize) -> String {
     }
 }
 
-fn trocear(fragmento: &str, resaltados: &[std::ops::Range<usize>]) -> Vec<(String, bool)> {
+fn trocear(fragmento: &str, resaltados: &[std::ops::Range<usize>]) -> Vec<Trozo> {
     let mut rangos = resaltados.to_vec();
     rangos.sort_by_key(|r| r.start);
     let mut partes = Vec::new();
@@ -160,7 +179,10 @@ fn trocear(fragmento: &str, resaltados: &[std::ops::Range<usize>]) -> Vec<(Strin
     partes
         .into_iter()
         .filter(|(t, _)| !t.is_empty())
-        .map(|(t, r)| (juntar_espacios(&t), r))
+        .map(|(t, r)| Trozo {
+            texto: juntar_espacios(&t),
+            resaltado: r,
+        })
         .collect()
 }
 
@@ -193,7 +215,7 @@ pub fn ejecutar(dir_indice: &Path, consulta: &str, limite: usize) -> Result<()> 
     for r in &resultados {
         println!("{} · {} · pág. {}", r.maquina, r.archivo, r.pagina);
         let mut linea = String::new();
-        for (texto, resaltado) in &r.fragmento {
+        for Trozo { texto, resaltado } in &r.fragmento {
             if *resaltado && color {
                 linea.push_str(&format!("\x1b[1m{texto}\x1b[0m"));
             } else {

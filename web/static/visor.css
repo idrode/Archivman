@@ -1,0 +1,17 @@
+#archivmanVolver {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  min-height: 32px;
+  padding: 0 12px;
+  margin-right: 4px;
+  font: 600 15px system-ui, sans-serif;
+  color: var(--main-color, #0c0c0d);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+#archivmanVolver:hover,
+#archivmanVolver:active {
+  background: var(--button-hover-color, rgb(221 222 223));
+}

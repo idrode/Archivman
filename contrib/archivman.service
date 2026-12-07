@@ -1,0 +1,27 @@
+# Servicio de usuario de systemd para archivman.
+# Instalación (ver README):
+#   cargo install --path .
+#   cp contrib/archivman.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now archivman
+#   sudo loginctl enable-linger $USER      # arranca sin iniciar sesión
+#
+# Escucha solo en 127.0.0.1:8080; se expone con `tailscale serve`, nunca `funnel`.
+# Mientras no haya PDFs reales usa los ejemplos inventados del repo.
+
+[Unit]
+Description=archivman: buscador de esquemas eléctricos e hidráulicos
+After=network.target
+
+[Service]
+Type=simple
+Environment=ARCHIVMAN_DATA=%h/archivman/ejemplos
+# Regenera el índice al arrancar; si falla (p. ej. falta pdftotext) se sirve igualmente.
+ExecStartPre=-%h/.cargo/bin/archivman --data ${ARCHIVMAN_DATA} index
+ExecStart=%h/.cargo/bin/archivman --data ${ARCHIVMAN_DATA} serve --port 8080
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

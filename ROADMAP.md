@@ -19,11 +19,12 @@ Hecho cuando: con tus PDFs reales (los pruebas tú) encuentras una referencia
 y la página es correcta.
 
 ## Fase 2: Web y lector
-- [ ] Página de búsqueda pensada para móvil
-- [ ] PDF.js: abrir en la página del resultado, con zoom cómodo
-- [ ] Servir PDFs con peticiones por rangos (esquemas pesados)
-- [ ] Acceso por `tailscale serve`
-- [ ] Servicio para que arranque solo; el portátil no se suspende al cerrar la tapa
+- [x] Página de búsqueda pensada para móvil
+- [x] PDF.js: abrir en la página del resultado, con zoom cómodo
+- [x] Servir PDFs con peticiones por rangos (esquemas pesados)
+- [ ] Acceso por `tailscale serve` (comando en README; lo ejecutas tú)
+- [x] Servicio de usuario que arranca solo
+- [ ] Linger y tapa sin suspender (comandos root en README; los ejecutas tú)
 
 Hecho cuando: desde la nave llegas a la hoja correcta en unos segundos.
 

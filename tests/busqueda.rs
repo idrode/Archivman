@@ -273,8 +273,8 @@ fn resultado_con_fragmento_resaltado() {
     let resaltado: Vec<&str> = r
         .fragmento
         .iter()
-        .filter(|(_, sí)| *sí)
-        .map(|(t, _)| t.as_str())
+        .filter(|t| t.resaltado)
+        .map(|t| t.texto.as_str())
         .collect();
     assert!(!resaltado.is_empty());
     assert!(resaltado.iter().all(|t| *t == "X1:15"), "{resaltado:?}");
@@ -284,7 +284,7 @@ fn resultado_con_fragmento_resaltado() {
         .iter()
         .find(|r| r.maquina == "prensa-15" && r.archivo == "electrico.pdf" && r.pagina == 2)
         .unwrap();
-    assert!(carpeta.fragmento.iter().any(|(t, _)| t.contains("Hoja 2")));
+    assert!(carpeta.fragmento.iter().any(|t| t.texto.contains("Hoja 2")));
 }
 
 #[test]

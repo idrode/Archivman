@@ -1,0 +1,102 @@
+:root {
+  --fondo: #f4f5f7;
+  --tarjeta: #ffffff;
+  --texto: #1b1e23;
+  --suave: #5c6470;
+  --borde: #d5d9e0;
+  --acento: #0b62c4;
+  --marca: #ffe066;
+  --marca-texto: #1b1e23;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #121417;
+    --tarjeta: #1d2026;
+    --texto: #e8eaed;
+    --suave: #a0a7b3;
+    --borde: #343a44;
+    --acento: #6ba8ff;
+    --marca: #8a6d00;
+    --marca-texto: #ffffff;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  padding: 0 0 env(safe-area-inset-bottom);
+}
+#formulario {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 12px 10px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  background: var(--fondo);
+  border-bottom: 1px solid var(--borde);
+}
+#q {
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  font-size: 20px;
+  border: 2px solid var(--borde);
+  border-radius: 14px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  outline: none;
+}
+#q:focus { border-color: var(--acento); }
+#estado {
+  margin: 10px 16px;
+  color: var(--suave);
+  font-size: 15px;
+  min-height: 1.4em;
+}
+#resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 24px;
+}
+#resultados li { margin: 0 0 10px; }
+.resultado {
+  display: block;
+  min-height: 64px;
+  padding: 12px 14px;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.resultado:active { border-color: var(--acento); background: var(--fondo); }
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.maquina { font-weight: 700; font-size: 19px; overflow-wrap: anywhere; }
+.pagina {
+  flex: none;
+  font-weight: 700;
+  color: var(--acento);
+  font-size: 17px;
+}
+.archivo { color: var(--suave); font-size: 14px; overflow-wrap: anywhere; }
+.fragmento {
+  margin: 6px 0 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+mark {
+  background: var(--marca);
+  color: var(--marca-texto);
+  border-radius: 3px;
+  padding: 0 2px;
+  font-weight: 700;
+}

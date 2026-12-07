@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>archivman</title>
+  <link rel="stylesheet" href="/static/app.css" />
+  <script src="/static/app.js" type="module"></script>
+</head>
+<body>
+  <form id="formulario" role="search" action="/" method="get">
+    <input id="q" name="q" type="search" placeholder="Máquina, referencia… (-KM3, X1:15)"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+           enterkeyhint="search" aria-label="Buscar" autofocus />
+  </form>
+  <p id="estado" role="status" aria-live="polite"></p>
+  <ol id="resultados"></ol>
+</body>
+</html>
