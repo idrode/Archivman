@@ -85,6 +85,57 @@
   outline: 3px solid rgb(220 0 0);
 }
 
+/* Referencias cruzadas (//127.05): se pueden tocar. Por encima del texto
+   de PDF.js para recibir el toque; la zona que responde es más grande que
+   la marca (en el móvil, ajustada al ancho, mide pocos píxeles). */
+.archivmanSaltos {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.archivmanSalto {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 2px solid rgb(0 100 230);
+  background: rgb(0 120 255 / 0.18);
+  border-radius: 2px;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.archivmanSalto::before {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
+}
+.archivmanSalto:active { background: rgb(0 120 255 / 0.45); }
+/* Lleva a una hoja que no está en el PDF: se ve, pero en gris */
+.archivmanSalto.sinDestino {
+  border-bottom-color: rgb(140 140 140);
+  background: rgb(140 140 140 / 0.15);
+}
+
+/* Aviso pasajero encima de la barra («Hoja 127, columna 5 · I:5.2») */
+#archivmanAviso {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  z-index: 100001;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgb(30 30 30 / 0.9);
+  color: #fff;
+  font: 600 16px system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+#archivmanAviso[hidden] { display: none; }
+#archivmanBarra button[hidden] { display: none; }
+#archivmanContador[hidden] { display: none; }
+
 /* Que la barra no tape el final del documento */
 body.archivmanConBarra #outerContainer {
   height: calc(100% - 56px - env(safe-area-inset-bottom));

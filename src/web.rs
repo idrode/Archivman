@@ -89,6 +89,7 @@ pub fn router(estado: Estado) -> Router {
         .route("/api/buscar", get(api_buscar))
         .route("/api/maquinas", get(api_maquinas))
         .route("/api/marcas", get(api_marcas))
+        .route("/api/cruzadas", get(api_cruzadas))
         .route("/api/ficha", get(api_ficha))
         .route("/ficha/{maquina}", get(pagina_ficha))
         .route("/pdf/{maquina}/{*archivo}", get(pdf))
@@ -423,6 +424,30 @@ async fn api_marcas(State(estado): State<Estado>, Query(p): Query<ParamsMarcas>)
     match res {
         Ok(Ok(paginas)) => Json(paginas).into_response(),
         Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct ParamsCruzadas {
+    maquina: String,
+    archivo: String,
+}
+
+/// Referencias cruzadas de un PDF para el lector: por página, su número de
+/// hoja y sus marcas (caja en fracciones, hoja, columna y página de destino).
+/// Solo páginas con hoja o marcas; lista vacía si el PDF no tiene.
+async fn api_cruzadas(State(estado): State<Estado>, Query(p): Query<ParamsCruzadas>) -> Response {
+    if resolver_pdf(&estado.datos, &p.maquina, &p.archivo).is_none() {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let indice = estado.indice.clone();
+    let res =
+        tokio::task::spawn_blocking(move || search::cruzadas_pdf(&indice, &p.maquina, &p.archivo))
+            .await;
+    match res {
+        Ok(Ok(paginas)) => Json(paginas).into_response(),
+        Ok(Err(e)) => (StatusCode::SERVICE_UNAVAILABLE, format!("{e:#}")).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }

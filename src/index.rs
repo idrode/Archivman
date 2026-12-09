@@ -2,6 +2,7 @@
 //! título de la hoja, tipo y texto), uno por nota de cada `ficha.md` y uno
 //! por ficha con los alias de la máquina.
 
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -13,6 +14,7 @@ use tantivy::schema::{
 };
 use tantivy::{Index, TantivyDocument};
 
+use crate::cruzadas::{self, Marca, PaginaCajas};
 use crate::ficha::{self, Ficha};
 use crate::hojas::Hojas;
 use crate::ocr::{self, Ocr};
@@ -42,6 +44,14 @@ pub struct Campos {
     /// 1 si el texto se ha leído con OCR (página escaneada).
     pub ocr: Field,
     pub texto: Field,
+    /// Número de hoja del cajetín (`Page 127`), si se ha leído.
+    pub hoja: Field,
+    /// Marcas de referencia cruzada de la página, en JSON (`cruzadas::Marca`).
+    pub cruzadas: Field,
+    /// Referencias que tienen en otra página una marca que lleva a esta, una
+    /// vez por cada página de origen (la bobina de -KM1 la recibe de cada
+    /// hoja con un contacto): pesa al buscar esa referencia.
+    pub apuntada: Field,
 }
 
 /// Nombre del campo `lista` (campo rápido, se lee por nombre).
@@ -76,6 +86,19 @@ pub fn esquema() -> (Schema, Campos) {
         lista: s.add_u64_field(CAMPO_LISTA, FAST),
         ocr: s.add_u64_field("ocr", STORED),
         texto: s.add_text_field("texto", con_tokenizador(tokens::TEXTO)),
+        hoja: s.add_u64_field("hoja", INDEXED | STORED),
+        cruzadas: s.add_text_field("cruzadas", STORED),
+        apuntada: s.add_text_field(
+            "apuntada",
+            TextOptions::default().set_indexing_options(
+                // Sin normas de longitud: cuenta cuántas páginas llevan aquí,
+                // no qué parte del campo es (si no, 2 de 2 ≈ 1 de 1)
+                TextFieldIndexing::default()
+                    .set_tokenizer(tokens::TEXTO)
+                    .set_index_option(IndexRecordOption::WithFreqs)
+                    .set_fieldnorms(false),
+            ),
+        ),
     };
     (s.build(), campos)
 }
@@ -106,6 +129,23 @@ pub struct FichaLeida {
     pub notas: usize,
 }
 
+/// Cómo han salido las referencias cruzadas de un PDF.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CruzadasPdf {
+    pub maquina: String,
+    pub archivo: String,
+    pub paginas: usize,
+    /// Páginas con número de hoja leído del cajetín.
+    pub con_hoja: usize,
+    pub marcas: usize,
+    /// Marcas que llevan a una página del PDF.
+    pub con_destino: usize,
+    /// Marcas sin ninguna referencia cerca (llevan a su hoja igualmente).
+    pub sin_referencia: usize,
+    /// Números de hoja que salen en más de una página (se salta a la primera).
+    pub hojas_repetidas: Vec<u64>,
+}
+
 #[derive(Debug, Default)]
 pub struct Informe {
     pub pdfs: usize,
@@ -122,6 +162,8 @@ pub struct Informe {
     pub ocr: Vec<Pagina>,
     /// Páginas que siguen sin texto (escaneadas sin OCR o donde no leyó nada).
     pub sin_texto: Vec<Pagina>,
+    /// Referencias cruzadas de cada PDF que tiene marcas o números de hoja.
+    pub cruzadas: Vec<CruzadasPdf>,
     pub errores: Vec<(PathBuf, String)>,
 }
 
@@ -238,7 +280,7 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                 .filter(|(_, t)| extract::sin_texto(t))
                 .map(|(i, _)| i as u64 + 1)
                 .collect();
-            let mut leidas = std::collections::HashMap::new();
+            let mut leidas = HashMap::new();
             if let (Some(ocr), false) = (ocr, escaneadas.is_empty()) {
                 eprintln!(
                     "OCR: {maquina}/{archivo}, {} páginas escaneadas…",
@@ -265,6 +307,15 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                 .map(|(i, p)| leidas.get(&(i as u64 + 1)).unwrap_or(p).as_str())
                 .collect();
             let tipo = decidir_tipo(&maquina, &archivo, ficha.as_ref(), &textos, &mut informe);
+            let cajas = cajas_de(&pdf, paginas.len(), &leidas, ocr);
+            let saltos = resolver_cruzadas(&cajas, hojas);
+            if saltos.informe.marcas > 0 || saltos.informe.con_hoja > 0 {
+                informe.cruzadas.push(CruzadasPdf {
+                    maquina: maquina.clone(),
+                    archivo: archivo.clone(),
+                    ..saltos.informe.clone()
+                });
+            }
             for (i, texto) in textos.iter().copied().enumerate() {
                 let numero = i as u64 + 1;
                 let pagina = || Pagina {
@@ -299,6 +350,15 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                 doc.add_u64(c.lista, u64::from(es_lista));
                 doc.add_u64(c.ocr, u64::from(por_ocr.is_some()));
                 doc.add_text(c.texto, texto);
+                if let Some(h) = saltos.hojas[i] {
+                    doc.add_u64(c.hoja, h);
+                }
+                if !saltos.marcas[i].is_empty() {
+                    doc.add_text(c.cruzadas, serde_json::to_string(&saltos.marcas[i])?);
+                }
+                if !saltos.apuntadas[i].is_empty() {
+                    doc.add_text(c.apuntada, saltos.apuntadas[i].join("\n"));
+                }
                 escritor.add_document(doc)?;
                 informe.paginas += 1;
             }
@@ -308,6 +368,123 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
     escritor.commit()?;
     escritor.wait_merging_threads()?;
     Ok(informe)
+}
+
+/// Palabras con su posición de cada página de un PDF: las de `pdftotext
+/// -bbox` y, en las páginas leídas con OCR, las del OCR (ya en la caché).
+/// Si no se pueden leer, páginas vacías: el PDF se indexa sin saltos.
+fn cajas_de(
+    pdf: &Path,
+    n: usize,
+    leidas: &HashMap<u64, String>,
+    ocr: Option<&Ocr>,
+) -> Vec<PaginaCajas> {
+    let mut cajas = match cruzadas::leer_pdf(pdf) {
+        Ok(c) if c.len() == n => c,
+        Ok(c) => {
+            tracing::warn!(
+                "{}: pdftotext -bbox da {} páginas y el texto {n}; sin referencias cruzadas",
+                pdf.display(),
+                c.len()
+            );
+            vec![PaginaCajas::default(); n]
+        }
+        Err(e) => {
+            tracing::warn!("{}: {e:#}; sin referencias cruzadas", pdf.display());
+            vec![PaginaCajas::default(); n]
+        }
+    };
+    if let Some(ocr) = ocr {
+        for &numero in leidas.keys() {
+            let Some(c) = cajas.get_mut(numero as usize - 1) else {
+                continue;
+            };
+            match ocr.pagina(pdf, numero) {
+                Ok(p) => {
+                    // Sin tamaño (no se pudo leer), uno cualquiera: las
+                    // distancias se miden en altos de letra
+                    let (ancho, alto) = if c.ancho > 0.0 {
+                        (c.ancho, c.alto)
+                    } else {
+                        (1000.0, 1000.0)
+                    };
+                    *c = PaginaCajas::desde_ocr(ancho, alto, &p.palabras);
+                }
+                Err(e) => tracing::warn!("OCR {} pág. {numero}: {e:#}", pdf.display()),
+            }
+        }
+    }
+    cajas
+}
+
+/// Referencias cruzadas de un PDF, página a página.
+struct Saltos {
+    /// Número de hoja de cada página.
+    hojas: Vec<Option<u64>>,
+    /// Marcas de cada página, con su destino ya resuelto.
+    marcas: Vec<Vec<Marca>>,
+    /// Referencias con marcas que llevan a cada página (ver `Campos::apuntada`).
+    apuntadas: Vec<Vec<String>>,
+    /// Recuento (sin máquina ni archivo).
+    informe: CruzadasPdf,
+}
+
+fn resolver_cruzadas(cajas: &[PaginaCajas], hojas: &Hojas) -> Saltos {
+    let n = cajas.len();
+    let numeros: Vec<Option<u64>> = cajas.iter().map(|c| hojas.numero(c)).collect();
+    let mut vistas = BTreeSet::new();
+    let repetidas: BTreeSet<u64> = numeros
+        .iter()
+        .flatten()
+        .filter(|h| !vistas.insert(**h))
+        .copied()
+        .collect();
+    // Se salta a la primera página con ese número: recorriendo al revés,
+    // la primera es la última que se mete y se queda.
+    let pagina_de_hoja: HashMap<u64, u64> = numeros
+        .iter()
+        .enumerate()
+        .rev()
+        .filter_map(|(i, h)| h.map(|h| (h, i as u64 + 1)))
+        .collect();
+    let mut marcas: Vec<Vec<Marca>> = cajas.iter().map(cruzadas::marcas).collect();
+    // (destino, origen, referencia): una vez por página de origen
+    let mut llegadas: BTreeSet<(u64, u64, String)> = BTreeSet::new();
+    let mut informe = CruzadasPdf {
+        maquina: String::new(),
+        archivo: String::new(),
+        paginas: n,
+        con_hoja: numeros.iter().flatten().count(),
+        marcas: 0,
+        con_destino: 0,
+        sin_referencia: 0,
+        hojas_repetidas: repetidas.into_iter().collect(),
+    };
+    for (i, ms) in marcas.iter_mut().enumerate() {
+        let origen = i as u64 + 1;
+        for m in ms {
+            m.destino = pagina_de_hoja.get(&m.hoja).copied();
+            informe.marcas += 1;
+            informe.con_destino += usize::from(m.destino.is_some());
+            informe.sin_referencia += usize::from(m.referencia.is_empty());
+            if let Some(d) = m.destino
+                && d != origen
+                && !m.referencia.is_empty()
+            {
+                llegadas.insert((d, origen, m.referencia.clone()));
+            }
+        }
+    }
+    let mut apuntadas = vec![Vec::new(); n];
+    for (d, _, r) in llegadas {
+        apuntadas[d as usize - 1].push(r);
+    }
+    Saltos {
+        hojas: numeros,
+        marcas,
+        apuntadas,
+        informe,
+    }
 }
 
 /// Tipo de un PDF: el de la ficha, si no el del nombre y si no el del
@@ -535,6 +712,57 @@ fn ruta_relativa(base: &Path, ruta: &Path) -> String {
 }
 
 /// Ejecuta el subcomando `index` e imprime el informe.
+/// Líneas del informe de `index` sobre las referencias cruzadas.
+pub fn lineas_cruzadas(pdfs: &[CruzadasPdf]) -> Vec<String> {
+    let mut lineas = Vec::new();
+    for c in pdfs {
+        let mut l = format!("  {}  {}  ", c.maquina, c.archivo);
+        if c.marcas == 0 {
+            l.push_str("sin marcas");
+        } else {
+            l.push_str(&format!("{} marcas, {} con salto", c.marcas, c.con_destino));
+            let a_ninguna = c.marcas - c.con_destino;
+            if a_ninguna > 0 && c.con_hoja > 0 {
+                l.push_str(&format!(", {a_ninguna} a hojas que no están en el PDF"));
+            }
+            if c.sin_referencia > 0 {
+                l.push_str(&format!(", {} sin referencia al lado", c.sin_referencia));
+            }
+        }
+        l.push_str(&format!(
+            "; nº de hoja en {} de {} páginas",
+            c.con_hoja, c.paginas
+        ));
+        lineas.push(l);
+        if c.con_hoja == 0 && c.marcas > 0 {
+            lineas.push(
+                "    no se ha leído ningún número de hoja en el cajetín: las marcas no llevan \
+                 a ninguna parte (etiquetas en hojas.txt, sección [numero])"
+                    .to_string(),
+            );
+        }
+        if !c.hojas_repetidas.is_empty() {
+            let hojas: Vec<String> = c.hojas_repetidas.iter().map(u64::to_string).collect();
+            lineas.push(format!(
+                "    hojas repetidas (se salta a la primera): {}",
+                hojas.join(", ")
+            ));
+        }
+    }
+    lineas
+}
+
+fn imprimir_cruzadas(pdfs: &[CruzadasPdf]) {
+    if pdfs.is_empty() {
+        println!("\nReferencias cruzadas (/hoja.columna): ninguna marca ni número de hoja.");
+        return;
+    }
+    println!("\nReferencias cruzadas (/hoja.columna):");
+    for l in lineas_cruzadas(pdfs) {
+        println!("{l}");
+    }
+}
+
 pub fn ejecutar(datos: &Path, dir_indice: &Path, con_ocr: bool) -> Result<()> {
     let (hojas, ruta_hojas) = Hojas::cargar()?;
     let ocr = if con_ocr {
@@ -577,6 +805,7 @@ pub fn ejecutar(datos: &Path, dir_indice: &Path, con_ocr: bool) -> Result<()> {
             t.motivo
         );
     }
+    imprimir_cruzadas(&informe.cruzadas);
     if !informe.fichas.is_empty() {
         println!("\nFichas:");
         for f in &informe.fichas {

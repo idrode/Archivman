@@ -1,5 +1,6 @@
 //! archivman: buscar y leer PDFs de máquinas desde el móvil.
 
+pub mod cruzadas;
 pub mod erratas;
 pub mod extract;
 pub mod ficha;

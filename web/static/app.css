@@ -153,3 +153,33 @@ mark {
   padding: 0 2px;
   font-weight: 700;
 }
+/* Referencias cruzadas de un resultado: botones grandes, al alcance del dedo */
+.saltos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0 4px;
+}
+.salto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--acento);
+  border-radius: 12px;
+  background: var(--tarjeta);
+  color: var(--acento);
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.salto:active { background: var(--fondo); }
+.salto.sin-destino {
+  margin: 0;
+  border-color: var(--borde);
+  color: var(--suave);
+  font-size: 14px;
+  vertical-align: 0;
+}

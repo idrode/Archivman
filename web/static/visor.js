@@ -1,5 +1,6 @@
 // Se añade al visor de PDF.js: barra propia abajo (volver a la búsqueda,
-// coincidencia anterior/siguiente) y resaltado de lo buscado.
+// volver de un salto, coincidencia anterior/siguiente), resaltado de lo
+// buscado y referencias cruzadas que se pueden tocar.
 // La página la pone el propio visor con #page=N&zoom=page-width.
 //
 // La barra es nuestra y va fija abajo, al alcance del pulgar: la de PDF.js
@@ -33,6 +34,13 @@ function terminos(texto) {
 }
 
 const lista = [...new Set(terminos(`${q} ${equivalentes}`))];
+
+// Lo que se resalta ahora: lo buscado o, tras tocar una referencia cruzada,
+// esa referencia (en la hoja de destino se marca I:5.2). Y la página que se
+// quiere ver: la del resultado o la del último salto.
+let consulta = lista;
+let textoConsulta = `${q} ${equivalentes}`.trim();
+let objetivoActual = objetivo;
 
 // --- Centrar y ampliar en lo encontrado -----------------------------------
 // Los esquemas suelen ser A3 apaisados: en el móvil, ajustados al ancho, se
@@ -170,6 +178,8 @@ function centrarCoincidencias() {
   const fc = app.findController;
   if (!fc) return;
   fc.scrollMatchIntoView = function ({ element = null, pageIndex = -1, matchIndex = -1 }) {
+    // Al volver de un salto la vista se queda como estaba
+    if (quieto) this._scrollMatches = false;
     if (!this._scrollMatches || !element) return;
     if (matchIndex === -1 || matchIndex !== this._selected.matchIdx) return;
     if (pageIndex === -1 || pageIndex !== this._selected.pageIdx) return;
@@ -199,36 +209,50 @@ let totalPdfjs = 0; // coincidencias que encuentra PDF.js en el texto
 let pendiente = null; // marca a la que ir cuando se pinte su página
 let marcasCargadas = Promise.resolve();
 
-async function cargarMarcas() {
-  const pdf = pdfAbierto();
-  if (!pdf || !lista.length) return;
-  try {
-    const buscado = `${q} ${equivalentes}`.trim();
-    const resp = await fetch(`/api/marcas?${new URLSearchParams({ ...pdf, q: buscado })}`);
-    if (!resp.ok) return;
-    marcasOcr = await resp.json();
-  } catch {
-    return;
-  }
-  listaOcr = marcasOcr.flatMap((p) => p.marcas.map((_, i) => ({ pagina: p.pagina, i })));
-  if (!listaOcr.length) return;
-  // Se empieza en la primera marca de la página del resultado (o la siguiente)
-  actualOcr = Math.max(0, listaOcr.findIndex((m) => m.pagina >= objetivo));
-  // Si la página del resultado tiene marcas, se centra la primera al pintarla
-  if (listaOcr[actualOcr].pagina === objetivo) pendiente = listaOcr[actualOcr];
-  // Las páginas que ya estén pintadas no volverán a avisar
+// Repinta una capa en las páginas que ya están dibujadas (no volverán a
+// avisar con pagerendered).
+function repintar(pintar) {
   const visor = app.pdfViewer;
   for (let i = 0; i < (visor?.pagesCount || 0); i++) {
     const vista = visor.getPageView(i);
+    if (vista?.div.querySelector("canvas")) pintar(vista.id, vista.div);
+  }
+}
+
+async function cargarMarcas() {
+  // Lo de la consulta anterior (antes de un salto) fuera
+  marcasOcr = [];
+  listaOcr = [];
+  actualOcr = -1;
+  pendiente = null;
+  const pdf = pdfAbierto();
+  if (pdf && consulta.length) {
+    try {
+      const resp = await fetch(`/api/marcas?${new URLSearchParams({ ...pdf, q: textoConsulta })}`);
+      if (resp.ok) marcasOcr = await resp.json();
+    } catch {
+      // Sin marcas del OCR
+    }
+  }
+  listaOcr = marcasOcr.flatMap((p) => p.marcas.map((_, i) => ({ pagina: p.pagina, i })));
+  repintar(pintarMarcas);
+  if (!listaOcr.length) return;
+  // Se empieza en la primera marca de la página del resultado (o la siguiente)
+  actualOcr = Math.max(0, listaOcr.findIndex((m) => m.pagina >= objetivoActual));
+  // Si la página del resultado tiene marcas, se centra la primera al pintarla
+  // (al volver de un salto no: la vista se queda como estaba)
+  if (!quieto && listaOcr[actualOcr].pagina === objetivoActual) {
+    pendiente = listaOcr[actualOcr];
+    const vista = app.pdfViewer?.getPageView(objetivoActual - 1);
     if (vista?.div.querySelector("canvas")) pintarMarcas(vista.id, vista.div);
   }
   actualizarNavegacion();
 }
 
 function pintarMarcas(numero, div) {
+  div.querySelector(".archivmanMarcas")?.remove();
   const pagina = marcasOcr.find((p) => p.pagina === numero);
   if (!pagina) return;
-  div.querySelector(".archivmanMarcas")?.remove();
   const capa = document.createElement("div");
   capa.className = "archivmanMarcas";
   pagina.marcas.forEach((m, i) => {
@@ -309,6 +333,7 @@ function actualizarNavegacion(matchesCount) {
 }
 
 function moverse(haciaAtras) {
+  quieto = false;
   if (totalPdfjs || !listaOcr.length) buscar("again", haciaAtras);
   else moverOcr(haciaAtras ? -1 : 1);
 }
@@ -335,12 +360,14 @@ function boton(id, texto, etiqueta, alPulsar) {
 let contador;
 let anterior;
 let siguiente;
+let vuelta;
+let aviso;
 
 function buscar(tipo, haciaAtras) {
   app.eventBus.dispatch("find", {
     source: window,
     type: tipo,
-    query: lista,
+    query: consulta,
     caseSensitive: false,
     entireWord: true, // X1:15 no marca X1:150
     highlightAll: true,
@@ -368,24 +395,161 @@ function barra() {
   volver.textContent = "← Buscar";
   nav.append(volver);
 
-  if (lista.length) {
-    anterior = boton("archivmanAnterior", "◀", "Coincidencia anterior", () => moverse(true));
-    siguiente = boton("archivmanSiguiente", "▶", "Coincidencia siguiente", () =>
-      moverse(false),
-    );
-    contador = document.createElement("span");
-    contador.id = "archivmanContador";
-    contador.textContent = "…";
-    contador.setAttribute("aria-live", "polite");
-    anterior.disabled = siguiente.disabled = true;
-    nav.append(anterior, contador, siguiente);
-  }
-  document.body.append(nav);
+  // Vuelta de los saltos por referencias cruzadas (solo tras saltar)
+  vuelta = boton("archivmanVuelta", "↩", "Volver a donde estaba antes del salto", volverDelSalto);
+  vuelta.hidden = true;
+
+  // Coincidencias: siempre se crean, porque tras un salto se busca la
+  // referencia aunque se haya abierto el PDF sin buscar nada.
+  anterior = boton("archivmanAnterior", "◀", "Coincidencia anterior", () => moverse(true));
+  siguiente = boton("archivmanSiguiente", "▶", "Coincidencia siguiente", () => moverse(false));
+  contador = document.createElement("span");
+  contador.id = "archivmanContador";
+  contador.textContent = "…";
+  contador.setAttribute("aria-live", "polite");
+  anterior.disabled = siguiente.disabled = true;
+  nav.append(vuelta, anterior, contador, siguiente);
+
+  aviso = document.createElement("div");
+  aviso.id = "archivmanAviso";
+  aviso.setAttribute("role", "status");
+  aviso.hidden = true;
+
+  document.body.append(nav, aviso);
   document.body.classList.add("archivmanConBarra");
+  mostrarNavegacion();
 }
 
-async function resaltar() {
-  if (!lista.length || !app) return;
+// ◀ / ▶ y el contador, solo si hay algo que resaltar.
+function mostrarNavegacion() {
+  if (!contador) return;
+  anterior.hidden = siguiente.hidden = contador.hidden = !consulta.length;
+}
+
+let temporizadorAviso = null;
+
+function avisar(texto) {
+  if (!aviso) return;
+  aviso.textContent = texto;
+  aviso.hidden = false;
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => {
+    aviso.hidden = true;
+  }, 3500);
+}
+
+// --- Referencias cruzadas (//127.05 = hoja 127, columna 5) ----------------
+// Cada marca de la hoja se puede tocar: lleva a la página del PDF de esa
+// hoja y resalta allí la referencia de la que habla (I:5.2). ↩ vuelve a
+// donde se estaba, paso a paso (tarjeta → sensor → otra hoja → ↩ ↩).
+
+let cruzadas = []; // [{pagina, hoja, marcas: [{referencia, hoja, columna, destino, x, y, w, h}]}]
+const pila = []; // de dónde se saltó: [{pagina, top, left, escala, consulta, texto}]
+// Tras volver, la búsqueda no debe mover la vista (se deja como estaba).
+let quieto = false;
+
+async function cargarCruzadas() {
+  const pdf = pdfAbierto();
+  if (!pdf) return;
+  try {
+    const resp = await fetch(`/api/cruzadas?${new URLSearchParams(pdf)}`);
+    if (!resp.ok) return;
+    cruzadas = await resp.json();
+  } catch {
+    return;
+  }
+  repintar(pintarCruzadas);
+}
+
+function pintarCruzadas(numero, div) {
+  div.querySelector(".archivmanSaltos")?.remove();
+  const pagina = cruzadas.find((p) => p.pagina === numero);
+  if (!pagina?.marcas.length) return;
+  const capa = document.createElement("div");
+  capa.className = "archivmanSaltos";
+  for (const m of pagina.marcas) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = m.destino ? "archivmanSalto" : "archivmanSalto sinDestino";
+    b.style.left = `${m.x * 100}%`;
+    b.style.top = `${m.y * 100}%`;
+    b.style.width = `${m.w * 100}%`;
+    b.style.height = `${m.h * 100}%`;
+    const ref = m.referencia ? `${m.referencia}: ` : "";
+    b.setAttribute("aria-label", `${ref}ir a la hoja ${m.hoja}, columna ${m.columna}`);
+    b.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      saltar(m);
+    });
+    capa.append(b);
+  }
+  div.append(capa);
+}
+
+function saltar(m) {
+  if (!m.destino) {
+    avisar(`La hoja ${m.hoja} no está en este PDF`);
+    return;
+  }
+  const c = contenedor();
+  pila.push({
+    pagina: app.page,
+    top: c.scrollTop,
+    left: c.scrollLeft,
+    escala: app.pdfViewer.currentScaleValue,
+    consulta,
+    texto: textoConsulta,
+  });
+  const ref = m.referencia ? ` · ${m.referencia}` : "";
+  avisar(`Hoja ${m.hoja}, columna ${m.columna}${ref}`);
+  ir(m.destino, m.referencia ? terminos(m.referencia) : [], m.referencia);
+}
+
+function volverDelSalto() {
+  const antes = pila.pop();
+  if (antes) ir(antes.pagina, antes.consulta, antes.texto, antes);
+}
+
+// Cambia lo resaltado y va a una página. Con `posicion` (al volver) deja la
+// vista exactamente como estaba, con su zoom.
+function ir(pagina, nueva, texto, posicion) {
+  consulta = nueva;
+  textoConsulta = texto;
+  objetivoActual = pagina;
+  totalPdfjs = 0;
+  quieto = Boolean(posicion);
+  vuelta.hidden = !pila.length;
+  vuelta.textContent = pila.length > 1 ? `↩ ${pila.length}` : "↩";
+  mostrarNavegacion();
+  app.page = pagina; // la búsqueda empieza en la página actual
+  if (posicion) {
+    if (app.pdfViewer.currentScaleValue !== posicion.escala) {
+      app.pdfViewer.currentScaleValue = posicion.escala;
+    }
+    const c = contenedor();
+    c.scrollTop = posicion.top;
+    c.scrollLeft = posicion.left;
+  } else {
+    centrarPagina(pagina);
+  }
+  if (consulta.length) {
+    if (!posicion) {
+      app.eventBus.on("updatefindcontrolstate", () => setTimeout(colocarInicio, 300), {
+        once: true,
+      });
+    }
+    buscar("", false);
+  } else {
+    // Marca sin referencia: a la hoja, sin resaltar nada
+    app.eventBus.dispatch("findbarclose", { source: window });
+    pintarContador({ current: 0, total: 0 });
+  }
+  marcasCargadas = cargarMarcas();
+}
+
+async function iniciar() {
+  if (!app) return;
   await app.initializedPromise;
   centrarCoincidencias();
   centrarAlCambiarZoom();
@@ -393,35 +557,41 @@ async function resaltar() {
   app.eventBus.on("updatefindcontrolstate", (e) => {
     if (e.matchesCount) actualizarNavegacion(e.matchesCount);
   });
-  // Marcas del OCR: se piden al tener las páginas y se pintan (y repintan al
-  // hacer zoom) cada vez que PDF.js dibuja una página.
+  // Marcas del OCR y referencias cruzadas: se piden al tener las páginas y
+  // se pintan (y repintan al hacer zoom) cada vez que PDF.js dibuja una.
   app.eventBus.on(
     "pagesinit",
     () => {
-      marcasCargadas = cargarMarcas();
+      cargarCruzadas();
+      if (lista.length) marcasCargadas = cargarMarcas();
     },
     { once: true },
   );
-  app.eventBus.on("pagerendered", (e) => pintarMarcas(e.pageNumber, e.source.div));
+  app.eventBus.on("pagerendered", (e) => {
+    pintarMarcas(e.pageNumber, e.source.div);
+    pintarCruzadas(e.pageNumber, e.source.div);
+  });
+  if (!lista.length) return;
   app.eventBus.on("pagesloaded", () => buscar("", false), { once: true });
   app.eventBus.on("updatefindcontrolstate", () => setTimeout(colocarInicio, 300), {
     once: true,
   });
 }
 
-// Tras la primera búsqueda de PDF.js: si eligió una coincidencia de la hoja
-// del resultado, ya la centra él (centrarCoincidencias). Si la eligió en otra
-// hoja (p. ej. se encontró por el nombre de la carpeta) o no hay ninguna, se
-// vuelve a la hoja del resultado, centrada; el resaltado se queda.
+// Tras buscar (al abrir o tras un salto): si PDF.js eligió una coincidencia
+// de la hoja que se quiere ver, ya la centra él (centrarCoincidencias). Si la
+// eligió en otra hoja (p. ej. se encontró por el nombre de la carpeta) o no
+// hay ninguna, se vuelve a esa hoja, centrada; el resaltado se queda.
 async function colocarInicio() {
   await marcasCargadas;
+  if (quieto) return;
   const fc = app.findController;
-  if (fc._selected.pageIdx + 1 === objetivo) return;
+  if (fc._selected.pageIdx + 1 === objetivoActual) return;
   // Que no salte después a esa otra hoja cuando se pinte (p. ej. al ampliar)
   fc._scrollMatches = false;
   // En hojas escaneadas centra la marca del OCR
-  if (listaOcr.some((m) => m.pagina === objetivo)) return;
-  centrarPagina(objetivo);
+  if (listaOcr.some((m) => m.pagina === objetivoActual)) return;
+  centrarPagina(objetivoActual);
 }
 
 if (document.readyState === "loading") {
@@ -429,4 +599,4 @@ if (document.readyState === "loading") {
 } else {
   barra();
 }
-resaltar();
+iniciar();

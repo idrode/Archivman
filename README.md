@@ -179,6 +179,45 @@ El informe de `index` dice cuántas hojas tienen título y cuántas son listas.
 | `I:2.1/A+` (canal con letras) | `I:2.1/A`, `I:2.1`, `I:2`, `I:` | `I:20`, `A` |
 | carpeta `prensa-15` o `prensa15` | `prensa-15`, `prensa 15`, `prensa15` | `prensa 5` |
 
+### Referencias cruzadas
+
+Una marca `/4.2` o `//127.05` dice «esto sigue en la hoja 127, columna 5».
+`index` las lee con su posición en la hoja (`pdftotext -bbox`; en páginas
+escaneadas, con las cajas del OCR) y las convierte en saltos:
+
+- **La hoja es la del cajetín**, no la página del PDF (delante suele haber
+  portada e índices). Se lee el número junto a «Page» (o «Hoja», «Folio»,
+  «Blatt»…) abajo a la derecha, al lado o debajo. Las etiquetas están en la
+  sección `[numero]` de [`config/hojas.txt`](config/hojas.txt). Si en un PDF no
+  se lee ninguna, sus marcas no llevan a ninguna parte (el informe lo dice).
+- **Cada marca va con su referencia**:
+  1. la de su izquierda en la misma línea (`I:5.2- //127.05`, también pegada:
+     `I:5.4-//13.08`);
+  2. si no, el aparato de encima (`-KM1` con `/4.2` debajo);
+  3. en tablas con columna de hoja (bornes, componentes), la primera de la fila;
+  4. en la tabla de contactos bajo una bobina (`13-14 NA /4.2`), la bobina,
+     aunque la tabla sea larga (los bornes `A1`/`A2` no cuentan).
+
+  Una marca sin referencia cerca lleva igualmente a su hoja.
+- **Al buscar una referencia sale primero su hoja principal**: la que más
+  hojas distintas apuntan (`KM1` lleva a la bobina, a la que apuntan todos
+  sus contactos; las que solo la nombran van detrás).
+- **En los resultados**, cada página lleva sus saltos de lo buscado
+  (`I:5.2 → hoja 13`) y su número de hoja (`pág. 6 · hoja 13`). En la
+  terminal: `I:5.2 → hoja 13, col. 5 (pág. 6)`.
+- **En el lector**, las marcas van en azul y se pueden tocar: llevan a esa
+  hoja y resaltan allí la referencia. **↩** en la barra vuelve a donde
+  estabas, paso a paso (de la tarjeta al sensor, a otra hoja, ↩ ↩). Las que
+  llevan a una hoja que no está en el PDF van en gris y lo avisan.
+
+El informe de `index` dice, por PDF, cuántas marcas hay, cuántas llevan a una
+página, cuántas no tienen referencia y en cuántas páginas se ha leído el
+número de hoja. Con `RUST_LOG=archivman=debug` lista dónde está cada marca sin
+referencia.
+
+Por ahora solo dentro del mismo PDF: una marca del hidráulico que apunta al
+eléctrico (`-Y12 eléctrico /6.2`) sale como «no está en este PDF».
+
 ## Web y lector
 
 - `/`: caja de búsqueda grande, busca mientras escribes; la consulta queda en
@@ -190,7 +229,9 @@ El informe de `index` dice cuántas hojas tienen título y cuántas son listas.
 - Al tocar un resultado se abre PDF.js (local, sin CDN) en esa página, ajustado
   al ancho, con lo buscado resaltado (palabra completa: `X1:15` no marca `X1:150`).
 - Barra fija abajo: **← Buscar** vuelve a los resultados; **◀ / ▶** van a la
-  coincidencia anterior o siguiente (también en páginas escaneadas), con contador.
+  coincidencia anterior o siguiente (también en páginas escaneadas), con contador;
+  **↩** vuelve de un salto por referencia cruzada.
+- Las referencias cruzadas (`//127.05`) se pueden tocar: ver arriba.
 - Los PDFs se sirven con peticiones por rangos (esquemas pesados).
 - La web y PDF.js van dentro del binario (`web/`, incrustado al compilar).
   PDF.js se actualiza con `scripts/descargar-pdfjs.sh` (versión y sha256 fijos).
@@ -232,7 +273,10 @@ marcha enseguida con el índice que haya y se regenera el índice detrás
 
 Los PDFs de prueba son inventados y están en `tests/fixtures/data/`, entre ellos
 uno de 200 páginas con cinco máquinas en español y francés. `esperado.tsv` dice
-en qué página está cada referencia y lo usan los tests. Se regeneran con:
+en qué página está cada referencia y lo usan los tests. Aparte, en
+`tests/fixtures/cruzadas/`, uno con referencias cruzadas (hoja del cajetín
+distinta de la página, ida y vuelta de una entrada de PLC, tabla de contactos)
+para `tests/cruzadas.rs`. Se regeneran con:
 
 ```sh
 python3 tests/fixtures/generar.py

@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
+use crate::cruzadas::{self, PaginaCajas};
 use crate::tokens::normalizar;
 
 const POR_DEFECTO: &str = include_str!("../config/hojas.txt");
@@ -19,6 +20,16 @@ pub struct Hojas {
     etiquetas: Vec<String>,
     /// Palabras de lista, normalizadas.
     listas: Vec<String>,
+    /// Etiquetas del número de hoja (`page`, `hoja`...), normalizadas.
+    numeros: Vec<String>,
+}
+
+/// Sección del archivo que se está leyendo.
+#[derive(Clone, Copy, PartialEq)]
+enum Seccion {
+    Etiquetas,
+    Listas,
+    Numero,
 }
 
 impl Hojas {
@@ -40,29 +51,59 @@ impl Hojas {
         }
     }
 
-    /// Lee el formato de `hojas.txt`: secciones `[etiquetas]` y `[listas]`.
+    /// Lee el formato de `hojas.txt`: secciones `[etiquetas]`, `[listas]` y
+    /// `[numero]`. Sin `[numero]` (archivos de antes), se usan las etiquetas
+    /// del número de hoja que trae el programa.
     pub fn leer(texto: &str) -> Result<Self> {
         let mut etiquetas = Vec::new();
         let mut listas = Vec::new();
-        let mut en_listas = None; // None: aún sin sección
+        let mut numeros = Vec::new();
+        let mut con_numero = false;
+        let mut seccion = None; // None: aún sin sección
         for (n, linea) in texto.lines().enumerate() {
             let linea = linea.trim();
             if linea.is_empty() || linea.starts_with('#') {
                 continue;
             }
-            match (linea, en_listas) {
-                ("[etiquetas]", _) => en_listas = Some(false),
-                ("[listas]", _) => en_listas = Some(true),
-                (_, Some(false)) => etiquetas.push(juntar(&normalizar(linea))),
-                (_, Some(true)) => listas.push(juntar(&normalizar(linea))),
+            match (linea, seccion) {
+                ("[etiquetas]", _) => seccion = Some(Seccion::Etiquetas),
+                ("[listas]", _) => seccion = Some(Seccion::Listas),
+                ("[numero]", _) => {
+                    seccion = Some(Seccion::Numero);
+                    con_numero = true;
+                }
+                (_, Some(Seccion::Etiquetas)) => etiquetas.push(juntar(&normalizar(linea))),
+                (_, Some(Seccion::Listas)) => listas.push(juntar(&normalizar(linea))),
+                (_, Some(Seccion::Numero)) => {
+                    let e = normalizar(linea);
+                    if e.split_whitespace().count() != 1 {
+                        bail!(
+                            "línea {}: «{linea}»: en [numero] va una sola palabra por línea",
+                            n + 1
+                        );
+                    }
+                    numeros.push(e);
+                }
                 (_, None) => bail!(
-                    "línea {}: «{linea}» va antes de [etiquetas] o [listas]",
+                    "línea {}: «{linea}» va antes de [etiquetas], [listas] o [numero]",
                     n + 1
                 ),
             }
         }
         etiquetas.sort_by_key(|e| std::cmp::Reverse(e.len()));
-        Ok(Self { etiquetas, listas })
+        if !con_numero {
+            numeros = Self::por_defecto().numeros;
+        }
+        Ok(Self {
+            etiquetas,
+            listas,
+            numeros,
+        })
+    }
+
+    /// Número de hoja del cajetín (`Page 127`), si se encuentra.
+    pub fn numero(&self, pagina: &PaginaCajas) -> Option<u64> {
+        cruzadas::numero_hoja(pagina, &self.numeros)
     }
 
     /// Título de la hoja según el cajetín, si lo hay. Acepta la etiqueta y el
@@ -196,5 +237,10 @@ mod tests {
         assert_eq!(h.etiquetas, ["titulo"]);
         assert!(h.es_lista("Lista de CABLES"));
         assert!(Hojas::leer("suelta\n[listas]\n").is_err());
+        // Sin [numero]: las del programa
+        assert!(h.numeros.contains(&"page".to_string()));
+        let h = Hojas::leer("[numero]\nFolio\n").unwrap();
+        assert_eq!(h.numeros, ["folio"]);
+        assert!(Hojas::leer("[numero]\nnº de hoja\n").is_err());
     }
 }

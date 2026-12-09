@@ -90,7 +90,12 @@ fn trozos(texto: &str) -> Vec<Range<usize>> {
             && !(i > 0
                 && caracteres[i - 1].1.is_ascii_digit()
                 && caracteres.get(i + 1).is_some_and(|x| x.1.is_ascii_digit()));
-        if es_separador(c) || coma_suelta {
+        // Dos barras seguidas empiezan una referencia cruzada pegada a lo
+        // anterior: `I:5.4-//13.08` son `I:5.4` y `13.08`.
+        let doble_barra = c == '/'
+            && (caracteres.get(i + 1).is_some_and(|x| x.1 == '/')
+                || (i > 0 && caracteres[i - 1].1 == '/'));
+        if es_separador(c) || coma_suelta || doble_barra {
             if let Some(ini) = inicio.take() {
                 rangos.push(ini..byte);
             }
@@ -650,6 +655,15 @@ mod tests {
         assert_eq!(terminos_consulta("I:13.1"), ["i:13.1"]);
         assert_eq!(terminos_consulta("i:2"), ["i:2"]);
         assert_eq!(terminos_consulta("I:2.1/A+"), ["i:2.1/a"]);
+    }
+
+    #[test]
+    fn referencia_cruzada_pegada() {
+        // `//` separa: la dirección se encuentra igual que suelta
+        assert_eq!(indice("I:5.4-//13.08"), indice("I:5.4- //13.08"));
+        assert!(indice("I:5.4-//13.08").contains(&"i:5.4".to_string()));
+        // Una sola barra no separa (dirección Allen-Bradley con bit)
+        assert!(indice("I:13.1/11").contains(&"i:13.1/11".to_string()));
     }
 
     #[test]

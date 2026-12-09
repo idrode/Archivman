@@ -50,3 +50,17 @@ liste
 nomenclatura
 nomenclature
 cabinet layout
+
+[numero]
+# Etiqueta del cajetín junto al número de hoja (el que usan las referencias
+# cruzadas: //127.05 es la hoja 127, columna 5). Una sola palabra por línea.
+# Se busca abajo a la derecha, con el número al lado o debajo.
+page
+sheet
+hoja
+página
+folio
+feuille
+foglio
+blatt
+seite

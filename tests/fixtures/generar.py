@@ -484,6 +484,82 @@ def pdf_escaneado() -> bytes:
     return serializar(objetos)
 
 
+# --------------------------------------------------------------------------
+# Referencias cruzadas: cruzadas/linea-8/esquema.pdf, en su propia carpeta de
+# datos para no cambiar lo que esperan los demás tests. Texto colocado donde
+# va en un plano real (A3 apaisado), porque las marcas se asignan a su
+# referencia por la posición. La hoja del cajetín («Page») NO es la página
+# del PDF: delante van una portada y un índice.
+#
+#   pág. PDF  hoja  contenido
+#   1         -     portada (sin número de hoja)
+#   2         -     índice
+#   3         10    potencia: -KM1 con /12.4 debajo
+#   4         11    tarjeta: I:5.2- //13.05 y I:5.3- //13.07 en la misma
+#                   línea; I:5.4-//13.08 pegado en una sola palabra
+#   5         12    mando: bobina -KM1 y su tabla de contactos (/10.2 ×3, /13.3)
+#   6         13    sensores: vuelta I:5.2 //11.02 y I:5.3 //11.02; -KM1 /12.4;
+#                   -S9 /99.1 (hoja que no existe); //11.05 suelta (sin
+#                   referencia). Número de hoja en la misma línea: «Page 13».
+# --------------------------------------------------------------------------
+
+CRUZADAS = "cruzadas/linea-8/esquema.pdf"
+
+
+def flujo_colocado(textos: list[tuple[float, float, str]], alto: float,
+                   tam: float = 9) -> bytes:
+    """Textos en (x, y) con y medida desde ARRIBA, como se ve la hoja."""
+    partes = []
+    for x, y, s in textos:
+        partes.append(f"BT /F1 {tam} Tf 1 0 0 1 {x} {alto - y} Tm (".encode()
+                      + escapar(s) + b") Tj ET")
+    return b"\n".join(partes)
+
+
+def cajetin_cruzadas(hoja: int | None, titulo: str, en_linea: bool = False) -> list:
+    """Cajetín abajo: aviso, denominación y número de hoja bajo «Page» (o al
+    lado, con en_linea). «Page Denomination» no debe tomarse por el número."""
+    t = [
+        (40, 800, "EJEMPLO FICTICIO - DATOS INVENTADOS"),
+        (700, 790, "Page Denomination"),
+        (700, 805, f": {titulo}"),
+    ]
+    if hoja is not None:
+        if en_linea:
+            t.append((1080, 790, f"Page {hoja}"))
+        else:
+            t += [(1080, 790, "Page"), (1080, 805, str(hoja))]
+    return t
+
+
+def pdf_cruzadas() -> bytes:
+    alto = A3_APAISADO[1]
+    hojas = [
+        [(300, 300, "LINEA 8 - ESQUEMA ELECTRICO"), (300, 320, "Portada")]
+        + cajetin_cruzadas(None, "Portada"),
+        [(100, 100, "10  Potencia"), (100, 115, "11  Entradas PLC"),
+         (100, 130, "12  Mando"), (100, 145, "13  Sensores")]
+        + cajetin_cruzadas(None, "Table of contents"),
+        [(200, 200, "-Q1"), (300, 200, "-KM1"), (300, 212, "/12.4"),
+         (400, 300, "Motor bomba -M1")]
+        + cajetin_cruzadas(10, "Potencia"),
+        [(100, 100, "Tarjeta entradas -A5"),
+         (150, 200, "I:5.2- //13.05"), (150, 230, "I:5.3- //13.07"),
+         (150, 260, "I:5.4-//13.08")]
+        + cajetin_cruzadas(11, "Entradas PLC"),
+        [(400, 200, "-KM1"), (400, 212, "Contactor bomba"),
+         (395, 260, "1-2   NA   /10.2"), (395, 272, "3-4   NA   /10.2"),
+         (395, 284, "5-6   NA   /10.2"), (395, 296, "13-14 NA   /13.3")]
+        + cajetin_cruzadas(12, "Mando"),
+        [(150, 180, "-B5 Presostato"), (150, 195, "I:5.2 //11.02"),
+         (150, 240, "-B6 Termostato"), (150, 255, "I:5.3 //11.02"),
+         (500, 200, "-KM1"), (500, 212, "/12.4"),
+         (700, 300, "-S9 /99.1"), (900, 400, "//11.05")]
+        + cajetin_cruzadas(13, "Sensores", en_linea=True),
+    ]
+    return pdf_flujos([flujo_colocado(h, alto) for h in hojas], tamano=A3_APAISADO)
+
+
 def serializar(objetos: list[bytes]) -> bytes:
     """Escribe los objetos (el 1 es el catálogo) con su tabla xref."""
     salida = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
@@ -535,6 +611,11 @@ def main() -> None:
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_bytes(pdf_escaneado())
     print(f"{ESCANEADO}: 1 página escaneada")
+
+    destino = RAIZ / CRUZADAS
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_bytes(pdf_cruzadas())
+    print(f"{CRUZADAS}: 6 páginas con referencias cruzadas")
 
     with ESPERADO.open("w", encoding="utf-8") as f:
         f.write("# Generado por generar.py; no editar a mano\n")

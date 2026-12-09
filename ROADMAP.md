@@ -54,6 +54,11 @@ quedan sin tipo (tipo por PDF, no por hoja).
 - [x] OCR para escaneados (101 páginas sin texto lo justificaron): tesseract,
       con caché y pasada girada 90°
 - [x] Resaltado en el lector para páginas escaneadas (cajas de palabras del OCR)
+- [x] Referencias cruzadas (`/4.2`, `//127.05`): cada marca con su referencia
+      por posición, hoja del cajetín → página del PDF, la hoja principal de
+      una referencia primero, saltos en los resultados y marcas que se tocan
+      en el lector con ↩ para volver
+- [ ] Referencias cruzadas entre PDFs de la misma máquina (hidráulico → eléctrico)
 - [ ] Subir PDFs desde el móvil
 
 ## Fuera de alcance por ahora

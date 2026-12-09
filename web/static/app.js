@@ -102,6 +102,8 @@ function tarjeta(r, q) {
   const pag = document.createElement("span");
   pag.className = "pagina";
   pag.textContent = r.nota ? "ficha" : `pág. ${r.pagina}`;
+  // La hoja del cajetín, que es la que dicen las referencias (//127.05)
+  if (r.hoja != null && !r.nota) pag.textContent += ` · hoja ${r.hoja}`;
   cab.append(maq, pag);
 
   const partes = [cab];
@@ -140,7 +142,30 @@ function tarjeta(r, q) {
 
   a.append(...partes, frag);
   li.append(a);
+  // Referencias cruzadas de lo buscado: abren la hoja a la que llevan,
+  // con la referencia resaltada. Fuera del enlace de la tarjeta (no se
+  // puede meter un enlace dentro de otro).
+  if (r.saltos?.length) li.append(saltos(r));
   return li;
+}
+
+function saltos(r) {
+  const div = document.createElement("div");
+  div.className = "saltos";
+  for (const m of r.saltos) {
+    const texto = `${m.referencia} → hoja ${m.hoja}`;
+    if (m.destino == null) {
+      div.append(etiqueta(`${texto} (no está en este PDF)`, "salto sin-destino"));
+      continue;
+    }
+    const a = document.createElement("a");
+    a.className = "salto";
+    a.href = urlVisor({ ...r, pagina: m.destino, equivalentes: [] }, m.referencia);
+    a.textContent = texto;
+    a.title = `Hoja ${m.hoja}, columna ${m.columna} (pág. ${m.destino})`;
+    div.append(a);
+  }
+  return div;
 }
 
 async function buscar(q) {

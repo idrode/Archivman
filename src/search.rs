@@ -21,6 +21,7 @@ use tantivy::schema::{Field, IndexRecordOption, Value};
 use tantivy::snippet::SnippetGenerator;
 use tantivy::{DocId, Index, Score, Searcher, SegmentReader, TantivyDocument, Term};
 
+use crate::cruzadas::Marca;
 use crate::erratas;
 use crate::index::{self, CLASE_FICHA, CLASE_NOTA, CLASE_PAGINA, Campos};
 use crate::sinonimos::Sinonimos;
@@ -35,6 +36,12 @@ const PESO_FRASE: f32 = 3.0;
 const PESO_TITULO: f32 = 3.0;
 /// Las hojas de lista o índice puntúan esto por su nota (salen detrás).
 const FACTOR_LISTA: f32 = 0.25;
+/// Peso de que otras hojas lleven a esta con una referencia cruzada de lo
+/// buscado (la bobina de -KM1, a la que apuntan todos sus contactos). Alto:
+/// al buscar una referencia, su hoja principal va antes que las que solo la
+/// nombran o la llevan en el título. BM25 satura con las repeticiones
+/// (1 página: 0,45; 2: 0,62; 6: 0,83, por el idf), así que hace falta.
+const PESO_APUNTADA: f32 = 8.0;
 const MAX_FRAGMENTO: usize = 160;
 
 /// Trozo del fragmento de contexto; `resaltado` si es lo que se buscó.
@@ -51,6 +58,12 @@ pub struct Resultado {
     pub archivo: String,
     /// Página del PDF, o número de la nota en la ficha.
     pub pagina: u64,
+    /// Número de hoja del cajetín, si se ha leído.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hoja: Option<u64>,
+    /// Referencias cruzadas de esta página de lo buscado (`I:5.2` -> hoja 127).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub saltos: Vec<Marca>,
     /// Nota de la ficha de la máquina (avería conocida, aviso...).
     pub nota: bool,
     /// Título de la hoja según el cajetín, o sección de la nota, si lo hay.
@@ -141,6 +154,45 @@ pub fn maquinas(dir_indice: &Path) -> Result<Vec<String>> {
     Ok(terminos_de_campo(&buscador, campos.carpeta)?
         .into_iter()
         .collect())
+}
+
+/// Marcas de referencia cruzada de una página, para el lector.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct PaginaCruzadas {
+    pub pagina: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hoja: Option<u64>,
+    pub marcas: Vec<Marca>,
+}
+
+/// Páginas de un PDF con número de hoja o marcas, en orden.
+pub fn cruzadas_pdf(
+    dir_indice: &Path,
+    carpeta: &str,
+    archivo: &str,
+) -> Result<Vec<PaginaCruzadas>> {
+    let indice = abrir(dir_indice)?;
+    let (_, campos) = index::esquema();
+    let buscador = indice.reader()?.searcher();
+    let q = BooleanQuery::new(vec![
+        filtro(campos.clase, CLASE_PAGINA),
+        filtro(campos.carpeta, carpeta),
+        filtro(campos.archivo, archivo),
+    ]);
+    let mut paginas = Vec::new();
+    for direccion in buscador.search(&q, &DocSetCollector)? {
+        let doc: TantivyDocument = buscador.doc(direccion)?;
+        let p = PaginaCruzadas {
+            pagina: u64_de(&doc, campos.pagina).unwrap_or_default(),
+            hoja: u64_de(&doc, campos.hoja),
+            marcas: marcas_de(&doc, &campos),
+        };
+        if p.hoja.is_some() || !p.marcas.is_empty() {
+            paginas.push(p);
+        }
+    }
+    paginas.sort_by_key(|p| p.pagina);
+    Ok(paginas)
 }
 
 /// Máquinas con sus alias (de `ficha.md`), ordenadas por carpeta.
@@ -277,6 +329,13 @@ fn construir_consulta(
             )));
         }
         partes.push((Occur::Must, Box::new(BooleanQuery::union(alguno))));
+        partes.push((
+            Occur::Should,
+            Box::new(BoostQuery::new(
+                termino(campos.apuntada, &grupo[0]),
+                PESO_APUNTADA,
+            )),
+        ));
     }
     if grupos.len() >= 2 {
         for campo in [campos.texto, campos.maquina] {
@@ -437,6 +496,12 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
         .flat_map(|(g, t)| g.iter().filter(move |x| *x != t))
         .map(String::as_str)
         .collect();
+    // Todo lo que se busca: para elegir los saltos de cada página
+    let buscados: BTreeSet<&str> = grupos.iter().flatten().map(String::as_str).collect();
+    let marcar = Resaltar {
+        otros: &otros,
+        buscados: &buscados,
+    };
 
     let filtros = |clase| {
         let mut f = vec![filtro(campos.clase, clase)];
@@ -449,7 +514,7 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
     // Notas de las fichas: solo si lo buscado sale en la propia nota
     let q_notas = construir_consulta(&buscador, &campos, &grupos, filtros(CLASE_NOTA), true)?;
     let notas = buscador.search(&*q_notas, &TopDocs::with_limit(op.limite).order_by_score())?;
-    let mut resultados = recoger(&buscador, &campos, &*q_notas, notas, &otros)?;
+    let mut resultados = recoger(&buscador, &campos, &*q_notas, notas, &marcar)?;
 
     let mut f_paginas = filtros(CLASE_PAGINA);
     if let Some(t) = op.tipo {
@@ -470,12 +535,50 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
             }
         });
         let paginas = buscador.search(&*q_paginas, &recolector)?;
-        resultados.extend(recoger(&buscador, &campos, &*q_paginas, paginas, &otros)?);
+        resultados.extend(recoger(&buscador, &campos, &*q_paginas, paginas, &marcar)?);
     }
     Ok(Busqueda {
         resultados,
         correcciones,
     })
+}
+
+/// Qué se marca en cada resultado.
+struct Resaltar<'a> {
+    /// Términos buscados en lugar de los escritos (sinónimos, erratas).
+    otros: &'a BTreeSet<&'a str>,
+    /// Todos los términos buscados.
+    buscados: &'a BTreeSet<&'a str>,
+}
+
+/// Marcas de referencia cruzada guardadas con una página.
+fn marcas_de(doc: &TantivyDocument, campos: &Campos) -> Vec<Marca> {
+    let json = texto_de(doc, campos.cruzadas);
+    if json.is_empty() {
+        return Vec::new();
+    }
+    serde_json::from_str(&json).unwrap_or_default()
+}
+
+/// Saltos de la página que hablan de lo buscado, sin repetir (la tabla de
+/// contactos de una bobina repite hoja). Con las mismas reglas que la
+/// búsqueda: `KM1` elige `-KM1`, `I:5` elige `I:5.2`.
+fn saltos_de(marcas: Vec<Marca>, buscados: &BTreeSet<&str>) -> Vec<Marca> {
+    let mut vistos = BTreeSet::new();
+    marcas
+        .into_iter()
+        .filter(|m| {
+            !m.referencia.is_empty()
+                && tokens::tokens_indice(&m.referencia)
+                    .iter()
+                    .any(|t| buscados.contains(t.text.as_str()))
+        })
+        .filter(|m| vistos.insert((m.referencia.clone(), m.hoja, m.columna)))
+        .collect()
+}
+
+fn u64_de(doc: &TantivyDocument, campo: Field) -> Option<u64> {
+    doc.get_first(campo).and_then(|v| v.as_u64())
 }
 
 /// Convierte los documentos encontrados en resultados, de mayor a menor
@@ -485,8 +588,9 @@ fn recoger(
     campos: &Campos,
     query: &dyn Query,
     mejores: Vec<(Score, tantivy::DocAddress)>,
-    otros: &BTreeSet<&str>,
+    marcar: &Resaltar,
 ) -> Result<Vec<Resultado>> {
+    let otros = marcar.otros;
     let mut generador = SnippetGenerator::create(buscador, query, campos.texto)?;
     generador.set_max_num_chars(MAX_FRAGMENTO);
     let mut resultados = Vec::with_capacity(mejores.len());
@@ -512,10 +616,9 @@ fn recoger(
             tipo: Tipo::de_clave(&texto_de(&doc, campos.tipo)).map(Tipo::nombre),
             ocr: doc.get_first(campos.ocr).and_then(|v| v.as_u64()) == Some(1),
             archivo: texto_de(&doc, campos.archivo),
-            pagina: doc
-                .get_first(campos.pagina)
-                .and_then(|v| v.as_u64())
-                .unwrap_or_default(),
+            pagina: u64_de(&doc, campos.pagina).unwrap_or_default(),
+            hoja: u64_de(&doc, campos.hoja),
+            saltos: saltos_de(marcas_de(&doc, campos), marcar.buscados),
             puntuacion,
             fragmento: fragmento(&generador, &texto),
             equivalentes,
@@ -620,9 +723,21 @@ pub fn cabecera(r: &Resultado) -> String {
     }
     let tipo = r.tipo.map_or(String::new(), |t| format!(" [{t}]"));
     let ocr = if r.ocr { " · OCR" } else { "" };
+    let hoja = r.hoja.map_or(String::new(), |h| format!(" (hoja {h})"));
     format!(
-        "{} · {} · pág. {}{titulo}{ocr}{tipo}",
+        "{} · {} · pág. {}{hoja}{titulo}{ocr}{tipo}",
         r.maquina, r.archivo, r.pagina
+    )
+}
+
+/// Un salto como se enseña: `I:5.2 → hoja 13, col. 5 (pág. 6)`.
+pub fn texto_salto(m: &Marca) -> String {
+    let donde = m.destino.map_or(" (no está en este PDF)".to_string(), |p| {
+        format!(" (pág. {p})")
+    });
+    format!(
+        "{} → hoja {}, col. {}{donde}",
+        m.referencia, m.hoja, m.columna
     )
 }
 
@@ -695,7 +810,11 @@ pub fn ejecutar(
                 linea.push_str(texto);
             }
         }
-        println!("    {}\n", linea.trim());
+        println!("    {}", linea.trim());
+        for m in &r.saltos {
+            println!("    {}", texto_salto(m));
+        }
+        println!();
     }
     Ok(())
 }
