@@ -52,7 +52,7 @@ enum Orden {
         #[arg(long, short)]
         maquina: Option<String>,
         /// Buscar solo en planos de este tipo: eléctrico, hidráulico,
-        /// neumático o manual (vale sin acentos, abreviado o en francés)
+        /// neumático o manual (vale sin acentos, abreviado, en francés o en italiano)
         #[arg(long, short)]
         tipo: Option<String>,
         /// Texto a buscar, por ejemplo prensa 15, -KM3 o X1:15 (sin comillas)

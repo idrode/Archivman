@@ -1,4 +1,5 @@
-//! Sinónimos español/francés/inglés para la búsqueda (bomba = pompe = pump).
+//! Sinónimos español/francés/inglés/italiano para la búsqueda
+//! (bomba = pompe = pump = pompa).
 //!
 //! Vienen de `config/sinonimos.txt`, que va dentro del binario; si existe
 //! `~/.config/archivman/sinonimos.txt`, se usa ese. Se aplican al buscar, no
@@ -130,5 +131,19 @@ mod tests {
         let s = Sinonimos::por_defecto();
         assert!(s.de("bomba").contains(&"pump".to_string()));
         assert!(s.de("electrovanne").contains(&"electrovalvula".to_string()));
+    }
+
+    #[test]
+    fn por_defecto_en_italiano() {
+        let s = Sinonimos::por_defecto();
+        let tiene = |p: &str, otra: &str| s.de(p).contains(&otra.to_string());
+        assert!(tiene("pompa", "bomba"));
+        assert!(tiene("pompa", "pump"));
+        assert!(tiene("bomba", "pompa"));
+        assert!(tiene("elettrovalvola", "electrovalvula"));
+        assert!(tiene("electrovanne", "elettrovalvola"));
+        assert!(tiene("contattore", "contactor"));
+        assert!(tiene("portata", "caudal"));
+        assert!(tiene("inverter", "variador"));
     }
 }

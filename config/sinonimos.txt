@@ -1,5 +1,8 @@
 # Sinónimos para archivman: buscar una palabra encuentra también las demás
-# de su grupo (bomba encuentra pump y pompe).
+# de su grupo (bomba encuentra pump, pompe y pompa).
+#
+# Idiomas: español, francés, inglés e italiano. Las palabras que se escriben
+# igual en dos idiomas (cilindro, filtro, bobina, freno) van una sola vez.
 #
 # Este es el archivo por defecto (va dentro del programa). Para cambiarlo,
 # cópialo a ~/.config/archivman/sinonimos.txt y edítalo. No hace falta volver
@@ -9,30 +12,30 @@
 # ni símbolos: las referencias (-KM3, Y12, X1:15) nunca tienen sinónimos.
 # Da igual mayúsculas y acentos. Las líneas que empiezan por # no cuentan.
 
-prensa, presse, press
-plegadora, plieuse
-bomba, pompe, pump
-motor, moteur
+prensa, presse, press, pressa
+plegadora, plieuse, piegatrice
+bomba, pompe, pump, pompa
+motor, moteur, motore
 cilindro, vérin, cylinder
-válvula, valve
-electroválvula, électrovanne, électrodistributeur
-distribuidor, distributeur
-presostato, pressostat
-presión, pression, pressure
-caudal, débit
-depósito, réservoir, tank
-aceite, huile, oil
+válvula, valve, valvola
+electroválvula, électrovanne, électrodistributeur, elettrovalvola
+distribuidor, distributeur, distributore
+presostato, pressostat, pressostato
+presión, pression, pressure, pressione
+caudal, débit, portata
+depósito, réservoir, tank, serbatoio
+aceite, huile, oil, olio
 filtro, filtre, filter
-acumulador, accumulateur, accumulator
-contactor, contacteur
+acumulador, accumulateur, accumulator, accumulatore
+contactor, contacteur, contattore
 relé, relais, relay
-seccionador, sectionneur
-fusible, fuse
+seccionador, sectionneur, sezionatore
+fusible, fuse, fusibile
 bobina, bobine, coil
-transformador, transformateur, transformer
-variador, variateur
+transformador, transformateur, transformer, trasformatore
+variador, variateur, inverter
 autómata, automate, plc
-sensor, capteur, detector, détecteur
+sensor, capteur, detector, détecteur, sensore
 freno, frein, brake
-emergencia, urgence, emergency
-pulsador, bouton
+emergencia, urgence, emergency, emergenza
+pulsador, bouton, pulsante

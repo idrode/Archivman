@@ -73,7 +73,8 @@ que ya sea un índice.
   salen los PDFs de ese tipo. Cada resultado lleva su tipo (`[eléctrico]`).
 - Las notas de la ficha (averías conocidas…) salen antes que las páginas si lo
   buscado está en la propia nota. Salen aunque se haya elegido un tipo.
-- Sinónimos: `bomba` encuentra también `pump` y `pompe`. En el lector se
+- Sinónimos en español, francés, inglés e italiano: `bomba` encuentra también
+  `pump`, `pompe` y `pompa`. En el lector se
   resalta lo que se encontró de verdad (`pump`). Nunca en referencias.
 - Erratas: si una palabra no sale en ningún plano, se busca la más parecida y
   se avisa: «Sin «cilimdro»; resultados para «cilindro»». Solo palabras de
@@ -86,9 +87,12 @@ que ya sea un índice.
 y el informe dice cuál y por qué:
 
 1. Lo que diga la ficha: `Tipo hidraulico.pdf: hidráulico`.
-2. Si no, el nombre del archivo (`electrico.pdf`, `Schéma hydraulique.pdf`).
-3. Si no, el contenido: frases como «esquema eléctrico» o «schéma hydraulique»
-   y palabras típicas (contactor, bomba, vérin…).
+2. Si no, el nombre del archivo (`electrico.pdf`, `Schéma hydraulique.pdf`,
+   `schema idraulico.pdf`).
+3. Si no, el contenido: frases como «esquema eléctrico», «schéma hydraulique»
+   o «schema elettrico» y palabras típicas (contactor, bomba, vérin, pompa…).
+
+Vale en español, francés, inglés e italiano.
 
 Si nada lo deja claro (por ejemplo, un PDF que mezcla hojas eléctricas e
 hidráulicas), se queda sin tipo: sale cuando no hay tipo elegido. Si el tipo
@@ -112,7 +116,7 @@ Tipo planos-2019.pdf: hidráulico
 - `Alias:` (separados por comas): la máquina se encuentra y se elige también
   por esos nombres; salen junto a la carpeta en el selector de la web.
 - `Tipo <archivo>: <tipo>`: el tipo de ese PDF (vale `eléctrico`,
-  `électrique`, `hidraulico`, `manual`…). Si no se entiende o el PDF no
+  `électrique`, `elettrico`, `hidraulico`, `manual`…). Si no se entiende o el PDF no
   existe, el informe de `index` lo avisa.
 - Cada punto de lista (`-`, `*` o `+`) es un resultado propio, con el título
   de su sección. Al tocarlo se abre la ficha entera (`/ficha/<máquina>`) con

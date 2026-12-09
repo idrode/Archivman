@@ -31,8 +31,8 @@ Hecho cuando: desde la nave llegas a la hoja correcta en unos segundos.
 ## Fase 3: Búsqueda más lista
 - [x] `ficha.md` indexada: alias, `Tipo <archivo>: ...` y cada nota o avería
       como resultado propio (sale primero); página para verla entera
-- [x] Sinónimos español/francés/inglés en `config/sinonimos.txt` (prensa =
-      presse); el lector resalta lo encontrado de verdad
+- [x] Sinónimos español/francés/inglés/italiano en `config/sinonimos.txt`
+      (prensa = presse = pressa); el lector resalta lo encontrado de verdad
 - [x] Tolerancia a erratas (no en referencias), con aviso «Sin X; resultados para Y»
 - [x] Filtro por máquina (terminal `-m` y selector en la web)
 - [x] Filtro por tipo (eléctrico, hidráulico, neumático, manual): ficha,

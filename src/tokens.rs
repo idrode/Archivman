@@ -22,7 +22,7 @@ pub const TEXTO: &str = "archivman_texto";
 /// Nombre con el que se registra el tokenizador del nombre de la máquina.
 pub const MAQUINA: &str = "archivman_maquina";
 
-/// Pasa a minúsculas y quita acentos (español y francés).
+/// Pasa a minúsculas y quita acentos (español, francés e italiano).
 pub fn normalizar(texto: &str) -> String {
     let mut salida = String::with_capacity(texto.len());
     for c in texto.chars().flat_map(char::to_lowercase) {

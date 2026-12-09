@@ -46,20 +46,21 @@ impl Tipo {
         TODOS.into_iter().find(|t| t.clave() == clave)
     }
 
-    /// Tipo escrito por el usuario, en español, francés o inglés y con o sin
-    /// acentos: `eléctrico`, `électrique`, `elec`, `hydraulique`, `pneumatic`...
+    /// Tipo escrito por el usuario, en español, francés, inglés o italiano y
+    /// con o sin acentos: `eléctrico`, `électrique`, `elec`, `elettrico`,
+    /// `hydraulique`, `idraulico`, `pneumatic`...
     pub fn interpretar(texto: &str) -> Option<Self> {
         let t = normalizar(texto.trim());
         let empieza = |prefijos: &[&str]| prefijos.iter().any(|p| t.starts_with(p));
         if t.len() < 3 {
             None
-        } else if empieza(&["elec"]) {
+        } else if empieza(&["elec", "elet"]) {
             Some(Tipo::Electrico)
-        } else if empieza(&["hidr", "hydr"]) {
+        } else if empieza(&["hidr", "hydr", "idr"]) {
             Some(Tipo::Hidraulico)
         } else if empieza(&["neum", "pneu"]) {
             Some(Tipo::Neumatico)
-        } else if empieza(&["man", "notice", "instruc"]) {
+        } else if empieza(&["man", "notice", "instruc", "istruz"]) {
             Some(Tipo::Manual)
         } else {
             None
@@ -69,12 +70,22 @@ impl Tipo {
 
 /// Partes del nombre de archivo que dicen el tipo.
 const NOMBRES: [(Tipo, &[&str]); 4] = [
-    (Tipo::Electrico, &["electr", "elec", "wiring", "schaltplan"]),
-    (Tipo::Hidraulico, &["hidraul", "hydraul"]),
+    (
+        Tipo::Electrico,
+        &["electr", "elec", "elettr", "wiring", "schaltplan"],
+    ),
+    (Tipo::Hidraulico, &["hidraul", "hydraul", "idraul"]),
     (Tipo::Neumatico, &["neumat", "pneumat"]),
     (
         Tipo::Manual,
-        &["manual", "manuel", "notice", "instruc", "anleitung"],
+        &[
+            "manual",
+            "manuel",
+            "notice",
+            "instruc",
+            "istruz",
+            "anleitung",
+        ],
     ),
 ];
 
@@ -107,6 +118,8 @@ const FRASES: [(Tipo, &[&str]); 4] = [
             "electrical schematic",
             "wiring diagram",
             "circuit diagram",
+            "schema elettrico",
+            "schemi elettrici",
         ],
     ),
     (
@@ -121,6 +134,9 @@ const FRASES: [(Tipo, &[&str]); 4] = [
             "hydraulic circuit",
             "circuito hidraulico",
             "circuit hydraulique",
+            "schema idraulico",
+            "schemi idraulici",
+            "circuito idraulico",
         ],
     ),
     (
@@ -133,6 +149,8 @@ const FRASES: [(Tipo, &[&str]); 4] = [
             "aire comprimido",
             "air comprime",
             "compressed air",
+            "schema pneumatico",
+            "aria compressa",
         ],
     ),
     (
@@ -150,6 +168,12 @@ const FRASES: [(Tipo, &[&str]); 4] = [
             "instruction manual",
             "user manual",
             "operating manual",
+            "manuale d uso",
+            "manuale di istruzioni",
+            "manuale istruzioni",
+            "manuale utente",
+            "manuale di manutenzione",
+            "istruzioni per l uso",
         ],
     ),
 ];
@@ -187,6 +211,16 @@ const PALABRAS: [(Tipo, &[&str]); 4] = [
             "electrico",
             "electrique",
             "electrical",
+            "contattore",
+            "interruttore",
+            "sezionatore",
+            "morsetto",
+            "morsettiera",
+            "cavo",
+            "fusibile",
+            "trasformatore",
+            "elettrico",
+            "elettrica",
         ],
     ),
     (
@@ -220,6 +254,16 @@ const PALABRAS: [(Tipo, &[&str]); 4] = [
             "hidraulica",
             "hydraulique",
             "hydraulic",
+            "pompa",
+            "valvola",
+            "distributore",
+            "pressostato",
+            "olio",
+            "serbatoio",
+            "accumulatore",
+            "portata",
+            "idraulico",
+            "idraulica",
         ],
     ),
     (
@@ -232,6 +276,9 @@ const PALABRAS: [(Tipo, &[&str]); 4] = [
             "compresor",
             "compresseur",
             "compressor",
+            "pneumatico",
+            "pneumatica",
+            "compressore",
         ],
     ),
     (
@@ -247,6 +294,10 @@ const PALABRAS: [(Tipo, &[&str]); 4] = [
             "capitulo",
             "chapitre",
             "chapter",
+            "manuale",
+            "istruzioni",
+            "manutenzione",
+            "capitolo",
         ],
     ),
 ];
@@ -330,6 +381,11 @@ mod tests {
             ("pneumatique", Tipo::Neumatico),
             ("manual", Tipo::Manual),
             ("manuel", Tipo::Manual),
+            ("elettrico", Tipo::Electrico),
+            ("idraulico", Tipo::Hidraulico),
+            ("pneumatico", Tipo::Neumatico),
+            ("manuale", Tipo::Manual),
+            ("istruzioni", Tipo::Manual),
         ] {
             assert_eq!(Tipo::interpretar(t), Some(tipo), "{t}");
         }
@@ -352,6 +408,9 @@ mod tests {
         assert_eq!(por_nombre("Schéma hydraulique.pdf"), Some(Tipo::Hidraulico));
         assert_eq!(por_nombre("pneumatique.pdf"), Some(Tipo::Neumatico));
         assert_eq!(por_nombre("Manual_instrucciones.pdf"), Some(Tipo::Manual));
+        assert_eq!(por_nombre("Schema elettrico.pdf"), Some(Tipo::Electrico));
+        assert_eq!(por_nombre("idraulico_P7.pdf"), Some(Tipo::Hidraulico));
+        assert_eq!(por_nombre("Manuale istruzioni.pdf"), Some(Tipo::Manual));
         assert_eq!(por_nombre("schema.pdf"), None);
         assert_eq!(por_nombre("electrohidraulico.pdf"), None);
         // La carpeta no cuenta, solo el nombre
@@ -366,6 +425,13 @@ mod tests {
         assert!(porque.contains("«schema electrique» ×1"), "{porque}");
         let (t, _) = por_contenido(["Bomba 15 l/min, válvula 180 bar", "cilindro"]).unwrap();
         assert_eq!(t, Tipo::Hidraulico);
+        let (t, porque) = por_contenido(["PRESSA 12 - SCHEMA IDRAULICO\nPompa, valvola"]).unwrap();
+        assert_eq!(t, Tipo::Hidraulico);
+        assert!(porque.contains("«schema idraulico» ×1"), "{porque}");
+        let (t, _) = por_contenido(["Schema elettrico: contattore -KM3"]).unwrap();
+        assert_eq!(t, Tipo::Electrico);
+        let (t, _) = por_contenido(["Manuale d'uso e manutenzione"]).unwrap();
+        assert_eq!(t, Tipo::Manual);
         // Muy poco o muy igualado: sin tipo
         assert_eq!(por_contenido(["contactor"]), None);
         assert_eq!(por_contenido(["contactor relé bomba válvula"]), None);
