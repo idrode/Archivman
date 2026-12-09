@@ -2,7 +2,8 @@
 """Genera los PDFs de prueba INVENTADOS de tests/fixtures/data y la lista
 tests/fixtures/esperado.tsv con en qué página está cada cosa.
 
-Solo usa la librería estándar. Uso: python3 tests/fixtures/generar.py
+Solo usa la librería estándar y `pdftoppm` (para el PDF escaneado).
+Uso: python3 tests/fixtures/generar.py
 La salida es siempre la misma (semilla fija).
 
 Cada página es una lista de líneas; una lista vacía es una página sin texto
@@ -18,6 +19,9 @@ Columnas de esperado.tsv: consulta, modo, maquina, archivo, pagina
 """
 
 import random
+import subprocess
+import tempfile
+import zlib
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
@@ -64,6 +68,16 @@ REFS = {
     "%M12.3": ("%M12.3", "M12.3"),
     "=B2+P9-KM7": ("=B2+P9-KM7", "KM7"),
     "X9:42": ("X9:42", "X9"),
+    # Plegadora 12 (estilo EPLAN): contactor y direcciones de Allen-Bradley
+    "-KM8": ("KM8",),
+    "I:13.1/11": ("I:13.1/11", "I:13.1", "I:13", "I:"),
+    "I:13.10/2": ("I:13.10/2", "I:13.10", "I:13", "I:"),
+    # Canal con letras y signo, como en los esquemas reales
+    "I:2.1/A+": ("I:2.1/A", "I:2.1", "I:2", "I:"),
+    "I:20.1/A+": ("I:20.1/A", "I:20.1", "I:20", "I:"),
+    # Código con barras de hidráulico: por tramos, nunca el número suelto
+    "M4/EV/3A": ("M4/EV/3A", "M4", "M4/EV", "EV", "EV/3A"),
+    "M4/EV/30": ("M4/EV/30", "M4", "M4/EV", "EV", "EV/30"),
 }
 
 
@@ -278,8 +292,75 @@ PEQUENOS = {
     ],
 }
 
+
+def cajetin(titulo: str) -> list:
+    """Cajetín como lo saca pdftotext de EPLAN: etiqueta y «: título» en
+    líneas seguidas."""
+    return [["Drawer : tecnico"], ["Page Denomination"], [": " + titulo], ["Drawing n QE0012"]]
+
+
+# Carpeta SIN guion. La referencia -KM8 sale una vez en su hoja de esquema y
+# muchas más en las listas (índice, interconexión, cables, bornes): el esquema
+# debe salir primero. «pump» aparece más en el texto de la hoja de PLC que en
+# la hoja titulada «Hydraulic Pump Unit»: debe ganar la del título.
+PEQUENOS["plegadora12/esquema.pdf"] = [
+    [  # 1: índice
+        ["Page Index"],
+        ["2 Motors"], ["3 Hydraulic Pump Unit"], ["4 PLC diagram"],
+        ["5 Interconnect diagram"], ["7 Cable Overview"], ["8 Lista de bornes"],
+        *cajetin("Table of contents"),
+    ],
+    [  # 2: esquema del motor
+        ["Main motor 22 kW"],
+        ["Contactor ", ref("-KM8"), " star delta"],
+        *cajetin("Motors"),
+    ],
+    [  # 3: grupo hidráulico, «pump» solo en el título
+        ["Rexroth unit, proportional control"],
+        ["Supply 24 V DC"],
+        ["Solenoid valve ", ref("M4/EV/3A"), " and ", ref("M4/EV/30")],
+        *cajetin("Hydraulic Pump Unit"),
+    ],
+    [  # 4: PLC, «pump» tres veces en el texto
+        ["Input card slot 13"],
+        [ref("I:13.1/11"), " pump pressure switch"],
+        [ref("I:13.10/2"), " pump running"],
+        ["Fault: pump overload"],
+        [ref("I:20.1/A+"), " spare"],  # parecida a I:2, en otra hoja
+        *cajetin("PLC diagram"),
+    ],
+    [  # 5: entradas analógicas, canal con letras y signo (I:2.1/A+)
+        ["Analog card slot 2"],
+        [ref("I:2.1/A+"), " position sensor"],
+        *cajetin("Analog Input"),
+    ],
+    *[
+        [  # 6, 7: interconexión, -KM8 muchas veces
+            *[["Wire ", str(w), " from ", ref("-KM8"), " to cabinet"] for w in range(5)],
+            *cajetin("Interconnect diagram"),
+        ]
+        for _ in range(2)
+    ],
+    [  # 8: lista de cables
+        *[["Cable W", str(w), " ", ref("-KM8")] for w in range(3)],
+        *cajetin("Cable Overview"),
+    ],
+    [  # 9: cajetín en español y en la misma línea
+        *[["Borne ", str(w), " ", ref("-KM8")] for w in range(4)],
+        ["Denominación de página: Lista de bornes"],
+    ],
+    [  # 10: título con guion (EPLAN pone U+00AD; con esta fuente pdftotext da «-»)
+        ["Sensor for detached part"],
+        *cajetin("Butt­end Detached"),
+    ],
+]
+
 # Búsquedas de máquina (modo primeros) para las carpetas pequeñas
-MAQUINA_CARPETA = {"prensa-15": "prensa 15", "prensa-5": "prensa 5"}
+MAQUINA_CARPETA = {
+    "prensa-15": "prensa 15",
+    "prensa-5": "prensa 5",
+    "plegadora12": "plegadora 12",
+}
 # Los tokens del nombre de carpeta también se buscan (p. ej. "15" en prensa-15)
 VIGILADOS_CARPETA = {"prensa-15": ("15",)}
 
@@ -311,27 +392,100 @@ def contenido(lineas: list) -> bytes:
     return b"\n".join(partes)
 
 
-def pdf(paginas: list) -> bytes:
-    n = len(paginas)
+A4 = (595, 842)
+# Hojas A3 apaisadas, como los esquemas EPLAN reales: en el móvil, ajustadas
+# al ancho, se ven varias a la vez (el lector debe centrar la buena).
+A3_APAISADO = (1191, 842)
+APAISADOS = {"plegadora12/esquema.pdf"}
+
+
+def pdf(paginas: list, page_mode: str | None = None, tamano: tuple = A4) -> bytes:
+    """page_mode: como /PageMode del catálogo (p. ej. "UseThumbs"). Muchos
+    manuales reales lo llevan y piden abrir el visor con el panel lateral."""
+    return pdf_flujos([contenido(lineas) for lineas in paginas], page_mode, tamano)
+
+
+def pdf_flujos(flujos: list[bytes], page_mode: str | None = None,
+               tamano: tuple = A4) -> bytes:
+    """PDF con Helvetica y un flujo de contenido por página."""
+    n = len(flujos)
     # 1 catálogo, 2 páginas, 3 fuente, luego (página, contenido) por cada hoja
     objetos: list[bytes] = [b"", b"", b"<< /Type /Font /Subtype /Type1 "
                             b"/BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]
     hijos = []
-    for i, lineas in enumerate(paginas):
+    for i, flujo in enumerate(flujos):
         num_pag, num_cont = 4 + 2 * i, 5 + 2 * i
         hijos.append(f"{num_pag} 0 R".encode())
         objetos.append(
-            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {tamano[0]} {tamano[1]}] "
             f"/Resources << /Font << /F1 3 0 R >> >> /Contents {num_cont} 0 R >>".encode()
         )
-        flujo = contenido(lineas)
         objetos.append(
             f"<< /Length {len(flujo)} >>\nstream\n".encode() + flujo + b"\nendstream"
         )
-    objetos[0] = b"<< /Type /Catalog /Pages 2 0 R >>"
+    modo = f" /PageMode /{page_mode}" if page_mode else ""
+    objetos[0] = f"<< /Type /Catalog /Pages 2 0 R{modo} >>".encode()
     objetos[1] = (b"<< /Type /Pages /Kids [" + b" ".join(hijos)
                   + f"] /Count {n} >>".encode())
+    return serializar(objetos)
 
+
+# --------------------------------------------------------------------------
+# PDF escaneado: una página que es solo una imagen (como una fotocopia).
+# Sin OCR no tiene texto; con OCR deben encontrarse estas referencias,
+# incluida la que va en vertical (texto de abajo arriba, típico de esquemas).
+# --------------------------------------------------------------------------
+
+ESCANEADO = "escaneos/fotocopia.pdf"
+ESCANEO_LINEAS = [
+    "FOTOCOPIA GRUPO HIDRAULICO",
+    "Valvula Y77 bajada rapida",
+    "Contactor -KM9 bomba",
+    "Presostato B9 180 bar",
+]
+ESCANEO_VERTICAL = "Final carrera -S55"
+
+
+def flujo_escaneo() -> bytes:
+    partes = [b"BT /F1 26 Tf 40 TL 1 0 0 1 50 760 Tm"]
+    for linea in ESCANEO_LINEAS:
+        partes.append(b"(" + escapar(linea) + b") Tj T*")
+    partes.append(b"ET")
+    # Girado 90 grados: se lee de abajo arriba
+    partes.append(b"BT /F1 26 Tf 0 1 -1 0 520 120 Tm (" + escapar(ESCANEO_VERTICAL) + b") Tj ET")
+    return b"\n".join(partes)
+
+
+def pdf_escaneado() -> bytes:
+    """Dibuja la página con texto, la pasa a imagen gris con pdftoppm y la
+    mete como única imagen de un PDF nuevo (sin nada de texto)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        origen = Path(tmp) / "origen.pdf"
+        origen.write_bytes(pdf_flujos([flujo_escaneo()]))
+        subprocess.run(["pdftoppm", "-r", "150", "-gray", "-singlefile",
+                        str(origen), str(Path(tmp) / "img")], check=True)
+        pgm = (Path(tmp) / "img.pgm").read_bytes()
+    # pdftoppm escribe la cabecera "P5\n<ancho> <alto>\n255\n"
+    cab, medidas, maximo, pixeles = pgm.split(b"\n", 3)
+    assert cab == b"P5" and maximo == b"255", "PGM inesperado"
+    ancho, alto = map(int, medidas.split())
+    datos = zlib.compress(pixeles[: ancho * alto], 9)
+    contenido_pag = b"q 595 0 0 842 0 0 cm /Im1 Do Q"
+    objetos = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+        b"/Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>",
+        f"<< /Length {len(contenido_pag)} >>\nstream\n".encode() + contenido_pag + b"\nendstream",
+        f"<< /Type /XObject /Subtype /Image /Width {ancho} /Height {alto} "
+        f"/ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode "
+        f"/Length {len(datos)} >>\nstream\n".encode() + datos + b"\nendstream",
+    ]
+    return serializar(objetos)
+
+
+def serializar(objetos: list[bytes]) -> bytes:
+    """Escribe los objetos (el 1 es el catálogo) con su tabla xref."""
     salida = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
     posiciones = []
     for i, obj in enumerate(objetos, start=1):
@@ -368,8 +522,19 @@ def main() -> None:
                 filas.add((m, "primeros", carpeta, archivo, n))
         destino = DATOS / ruta
         destino.parent.mkdir(parents=True, exist_ok=True)
-        destino.write_bytes(pdf(paginas))
+        # El largo pide abrir con miniaturas: el visor debe ignorarlo (pagemode=none).
+        modo = "UseThumbs" if ruta.startswith("nave-norte/") else None
+        tamano = A3_APAISADO if ruta in APAISADOS else A4
+        destino.write_bytes(pdf(paginas, modo, tamano))
         print(f"{ruta}: {len(paginas)} páginas")
+
+    # Sin OCR, la página escaneada no tiene texto
+    carpeta, archivo = ESCANEADO.split("/", 1)
+    filas.add(("-", "sin-texto", carpeta, archivo, 1))
+    destino = DATOS / ESCANEADO
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_bytes(pdf_escaneado())
+    print(f"{ESCANEADO}: 1 página escaneada")
 
     with ESPERADO.open("w", encoding="utf-8") as f:
         f.write("# Generado por generar.py; no editar a mano\n")

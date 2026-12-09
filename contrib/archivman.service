@@ -16,9 +16,13 @@ After=network.target
 [Service]
 Type=simple
 Environment=ARCHIVMAN_DATA=%h/archivman/ejemplos
-# Regenera el índice al arrancar; si falla (p. ej. falta pdftotext) se sirve igualmente.
-ExecStartPre=-%h/.cargo/bin/archivman --data ${ARCHIVMAN_DATA} index
 ExecStart=%h/.cargo/bin/archivman --data ${ARCHIVMAN_DATA} serve --port 8080
+# Regenera el índice nada más arrancar la web; mientras, se busca con el
+# índice anterior (el nuevo se construye aparte y entra al terminar). Con PDFs
+# escaneados nuevos el OCR puede tardar minutos: sin límite de tiempo.
+# Si falla (p. ej. falta pdftotext) se sirve igualmente.
+ExecStartPost=-%h/.cargo/bin/archivman --data ${ARCHIVMAN_DATA} index
+TimeoutStartSec=infinity
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=yes

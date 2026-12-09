@@ -34,6 +34,10 @@ mod terminal {
     fn archivman(indice: &Path, args: &[&str]) -> Output {
         let datos = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/data");
         Command::new(env!("CARGO_BIN_EXE_archivman"))
+            // Sin ~/.config/archivman/hojas.txt del usuario: configuración por defecto
+            .env("XDG_CONFIG_HOME", indice.join("sin-config"))
+            // Caché de OCR propia del test, no la del usuario
+            .env("XDG_CACHE_HOME", indice.with_file_name("cache"))
             .arg("--data")
             .arg(datos)
             .arg("--index")
@@ -59,7 +63,11 @@ mod terminal {
         let o = archivman(&indice, &["index"]);
         assert!(o.status.success(), "{}", texto(&o));
         let informe = texto(&o);
-        assert!(informe.contains("210 páginas"), "{informe}");
+        assert!(informe.contains("221 páginas"), "{informe}");
+        assert!(
+            informe.contains("10 páginas con título, 5 de ellas listas"),
+            "{informe}"
+        );
         assert!(
             informe.contains("presse-07  schema.pdf  pág. 2"),
             "{informe}"
@@ -94,6 +102,31 @@ mod terminal {
             "{}",
             texto(&o)
         );
+
+        // Solo en una máquina, escrita de cualquier forma
+        for args in [
+            ["search", "--maquina", "prensa 15", "KM3"],
+            ["search", "--maquina", "prensa15", "KM3"],
+            ["search", "-m", "prensa-15", "KM3"],
+        ] {
+            let o = archivman(&indice, &args);
+            let salida = texto(&o);
+            assert!(o.status.success(), "{args:?}: {salida}");
+            let lineas: Vec<&str> = salida.lines().filter(|l| l.contains("pág.")).collect();
+            assert!(!lineas.is_empty(), "{args:?}: {salida}");
+            assert!(
+                lineas.iter().all(|l| l.starts_with("prensa-15 ·")),
+                "{args:?}: {salida}"
+            );
+        }
+        // Con título de hoja en el resultado
+        let o = archivman(&indice, &["search", "KM8"]);
+        let primera = texto(&o).lines().next().unwrap_or_default().to_string();
+        assert_eq!(primera, "plegadora12 · esquema.pdf · pág. 2 · Motors");
+        // Máquina que no existe: error con la lista
+        let o = archivman(&indice, &["search", "--maquina", "torno", "KM3"]);
+        assert!(!o.status.success());
+        assert!(texto(&o).contains("plegadora12"), "{}", texto(&o));
     }
 
     #[test]

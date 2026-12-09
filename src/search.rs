@@ -9,16 +9,24 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use tantivy::collector::TopDocs;
-use tantivy::query::{BooleanQuery, BoostQuery, Occur, PhraseQuery, Query, TermQuery};
+use tantivy::query::{
+    BooleanQuery, BoostQuery, ConstScoreQuery, Occur, PhraseQuery, Query, TermQuery,
+};
 use tantivy::schema::{IndexRecordOption, Value};
 use tantivy::snippet::SnippetGenerator;
-use tantivy::{Index, TantivyDocument, Term};
+use tantivy::{DocId, Index, Score, Searcher, SegmentReader, TantivyDocument, Term};
 
 use crate::index::{self, Campos};
 use crate::tokens;
 
 /// Peso extra cuando los términos aparecen juntos y en orden.
 const PESO_FRASE: f32 = 3.0;
+/// Extra cuando un término está en el título de la hoja, en veces su idf.
+/// BM25 da como mucho idf × (k1 + 1) = idf × 2,2 por un término en el texto:
+/// con 3, estar en el título pesa más que repetirse mucho en el texto.
+const PESO_TITULO: f32 = 3.0;
+/// Las hojas de lista o índice puntúan esto por su nota (salen detrás).
+const FACTOR_LISTA: f32 = 0.25;
 const MAX_FRAGMENTO: usize = 160;
 
 /// Trozo del fragmento de contexto; `resaltado` si es lo que se buscó.
@@ -33,6 +41,11 @@ pub struct Resultado {
     pub maquina: String,
     pub archivo: String,
     pub pagina: u64,
+    /// Título de la hoja según el cajetín, si lo hay.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub titulo: Option<String>,
+    /// Página escaneada leída con OCR: el texto puede tener errores.
+    pub ocr: bool,
     pub puntuacion: f32,
     /// Fragmento de contexto en trozos.
     pub fragmento: Vec<Trozo>,
@@ -46,28 +59,98 @@ pub fn abrir(dir_indice: &Path) -> Result<Index> {
         )
     })?;
     tokens::registrar(&indice);
+    if indice.schema() != index::esquema().0 {
+        bail!(
+            "el índice de {} es de una versión anterior de archivman; \
+             vuelve a ejecutar `archivman index`",
+            dir_indice.display()
+        );
+    }
     Ok(indice)
 }
 
-/// Construye la consulta: todos los términos obligatorios (en el texto o en
-/// el nombre de la máquina) y un extra si aparecen como frase.
-pub fn construir_consulta(campos: &Campos, terminos: &[String]) -> Box<dyn Query> {
+/// Máquinas (carpetas) que hay en el índice, ordenadas.
+pub fn maquinas(dir_indice: &Path) -> Result<Vec<String>> {
+    let indice = abrir(dir_indice)?;
+    let (_, campos) = index::esquema();
+    let buscador = indice.reader()?.searcher();
+    let mut nombres = std::collections::BTreeSet::new();
+    for segmento in buscador.segment_readers() {
+        let invertido = segmento.inverted_index(campos.carpeta)?;
+        let mut terminos = invertido.terms().stream()?;
+        while terminos.advance() {
+            nombres.insert(String::from_utf8_lossy(terminos.key()).into_owned());
+        }
+    }
+    Ok(nombres.into_iter().collect())
+}
+
+/// Carpeta de la máquina que el usuario escribe (`prensa 15`, `Prensa-15`...).
+/// Sin distinguir mayúsculas, acentos, espacios ni guiones.
+pub fn resolver_maquina(dir_indice: &Path, nombre: &str) -> Result<String> {
+    let todas = maquinas(dir_indice)?;
+    let clave = tokens::clave_maquina(nombre);
+    let coinciden: Vec<&String> = todas
+        .iter()
+        .filter(|m| tokens::clave_maquina(m) == clave)
+        .collect();
+    match coinciden.as_slice() {
+        [una] => Ok((*una).clone()),
+        [] => bail!(
+            "no hay ninguna máquina «{nombre}». Máquinas: {}",
+            todas.join(", ")
+        ),
+        varias => bail!(
+            "«{nombre}» puede ser {}; escribe el nombre exacto de la carpeta",
+            varias
+                .iter()
+                .map(|s| String::as_str(s))
+                .collect::<Vec<_>>()
+                .join(" o ")
+        ),
+    }
+}
+
+/// Nota fija por estar en el título: `PESO_TITULO` veces el idf del término
+/// en el texto. No depende de lo largo que sea el título ni de cuántas hojas
+/// tengan título (BM25 sobre un campo casi vacío lo hundiría).
+fn extra_titulo(buscador: &Searcher, campos: &Campos, t: &str) -> Result<Score> {
+    let n = buscador.num_docs() as f32;
+    let df = buscador.doc_freq(&Term::from_field_text(campos.texto, t))? as f32;
+    let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
+    Ok(PESO_TITULO * idf)
+}
+
+/// Construye la consulta: todos los términos obligatorios (en el texto, en
+/// el título de la hoja o en el nombre de la máquina), con un extra si están
+/// en el título y otro si aparecen como frase. Con `carpeta`, solo esa máquina.
+fn construir_consulta(
+    buscador: &Searcher,
+    campos: &Campos,
+    terminos: &[String],
+    carpeta: Option<&str>,
+) -> Result<Box<dyn Query>> {
     let termino = |campo, t: &str| -> Box<dyn Query> {
         Box::new(TermQuery::new(
             Term::from_field_text(campo, t),
             IndexRecordOption::WithFreqs,
         ))
     };
-    let mut partes: Vec<(Occur, Box<dyn Query>)> = terminos
-        .iter()
-        .map(|t| {
-            let alguno =
-                BooleanQuery::union(vec![termino(campos.texto, t), termino(campos.maquina, t)]);
-            (Occur::Must, Box::new(alguno) as Box<dyn Query>)
-        })
-        .collect();
+    let mut partes: Vec<(Occur, Box<dyn Query>)> = Vec::new();
+    for t in terminos {
+        let en_titulo = ConstScoreQuery::new(
+            termino(campos.titulo, t),
+            extra_titulo(buscador, campos, t)?,
+        );
+        let alguno = BooleanQuery::union(vec![
+            termino(campos.texto, t),
+            termino(campos.maquina, t),
+            Box::new(en_titulo),
+        ]);
+        partes.push((Occur::Must, Box::new(alguno)));
+    }
     if terminos.len() >= 2 {
-        for campo in [campos.texto, campos.maquina] {
+        for (campo, peso) in [(campos.texto, PESO_FRASE), (campos.maquina, PESO_FRASE)] {
             let frase = PhraseQuery::new(
                 terminos
                     .iter()
@@ -76,14 +159,37 @@ pub fn construir_consulta(campos: &Campos, terminos: &[String]) -> Box<dyn Query
             );
             partes.push((
                 Occur::Should,
-                Box::new(BoostQuery::new(Box::new(frase), PESO_FRASE)),
+                Box::new(BoostQuery::new(Box::new(frase), peso)),
             ));
         }
     }
-    Box::new(BooleanQuery::new(partes))
+    if let Some(c) = carpeta {
+        let filtro = TermQuery::new(
+            Term::from_field_text(campos.carpeta, c),
+            IndexRecordOption::Basic,
+        );
+        // Filtro: obligatorio pero sin sumar nota.
+        partes.push((
+            Occur::Must,
+            Box::new(ConstScoreQuery::new(Box::new(filtro), 0.0)),
+        ));
+    }
+    Ok(Box::new(BooleanQuery::new(partes)))
 }
 
+/// Busca en todas las máquinas.
 pub fn buscar(dir_indice: &Path, consulta: &str, limite: usize) -> Result<Vec<Resultado>> {
+    buscar_en(dir_indice, consulta, None, limite)
+}
+
+/// Busca solo en una máquina (`maquina` es el nombre exacto de la carpeta,
+/// por ejemplo el que da `resolver_maquina`), o en todas si es None.
+pub fn buscar_en(
+    dir_indice: &Path,
+    consulta: &str,
+    maquina: Option<&str>,
+    limite: usize,
+) -> Result<Vec<Resultado>> {
     let terminos = tokens::terminos_consulta(consulta);
     if terminos.is_empty() {
         bail!("la consulta {consulta:?} no tiene nada que buscar");
@@ -92,12 +198,23 @@ pub fn buscar(dir_indice: &Path, consulta: &str, limite: usize) -> Result<Vec<Re
     let (_, campos) = index::esquema();
     let lector = indice.reader()?;
     let buscador = lector.searcher();
-    let query = construir_consulta(&campos, &terminos);
+    let query = construir_consulta(&buscador, &campos, &terminos, maquina)?;
 
     let mut generador = SnippetGenerator::create(&buscador, &*query, campos.texto)?;
     generador.set_max_num_chars(MAX_FRAGMENTO);
 
-    let mejores = buscador.search(&*query, &TopDocs::with_limit(limite).order_by_score())?;
+    // Las hojas de lista o índice puntúan menos: los esquemas salen antes.
+    let recolector = TopDocs::with_limit(limite).tweak_score(|segmento: &SegmentReader| {
+        let lista = segmento
+            .fast_fields()
+            .u64(index::CAMPO_LISTA)
+            .map(|c| c.first_or_default_col(0));
+        move |doc: DocId, nota: Score| match &lista {
+            Ok(col) if col.get_val(doc) == 1 => nota * FACTOR_LISTA,
+            _ => nota,
+        }
+    });
+    let mejores = buscador.search(&*query, &recolector)?;
     let mut resultados = Vec::with_capacity(mejores.len());
     for (puntuacion, direccion) in mejores {
         let doc: TantivyDocument = buscador.doc(direccion)?;
@@ -136,6 +253,8 @@ pub fn buscar(dir_indice: &Path, consulta: &str, limite: usize) -> Result<Vec<Re
         };
         resultados.push(Resultado {
             maquina: texto_de(campos.maquina),
+            titulo: Some(texto_de(campos.titulo)).filter(|t| !t.is_empty()),
+            ocr: doc.get_first(campos.ocr).and_then(|v| v.as_u64()) == Some(1),
             archivo: texto_de(campos.archivo),
             pagina: doc
                 .get_first(campos.pagina)
@@ -205,15 +324,34 @@ fn juntar_espacios(texto: &str) -> String {
 }
 
 /// Ejecuta el subcomando `search` e imprime los resultados.
-pub fn ejecutar(dir_indice: &Path, consulta: &str, limite: usize) -> Result<()> {
-    let resultados = buscar(dir_indice, consulta, limite)?;
+pub fn ejecutar(
+    dir_indice: &Path,
+    consulta: &str,
+    maquina: Option<&str>,
+    limite: usize,
+) -> Result<()> {
+    let carpeta = maquina
+        .map(|m| resolver_maquina(dir_indice, m))
+        .transpose()?;
+    let resultados = buscar_en(dir_indice, consulta, carpeta.as_deref(), limite)?;
     if resultados.is_empty() {
-        println!("Sin resultados para «{consulta}».");
+        match &carpeta {
+            Some(c) => println!("Sin resultados para «{consulta}» en {c}."),
+            None => println!("Sin resultados para «{consulta}»."),
+        }
         return Ok(());
     }
     let color = std::io::stdout().is_terminal();
     for r in &resultados {
-        println!("{} · {} · pág. {}", r.maquina, r.archivo, r.pagina);
+        let titulo = r
+            .titulo
+            .as_deref()
+            .map_or(String::new(), |t| format!(" · {t}"));
+        let ocr = if r.ocr { " · OCR" } else { "" };
+        println!(
+            "{} · {} · pág. {}{titulo}{ocr}",
+            r.maquina, r.archivo, r.pagina
+        );
         let mut linea = String::new();
         for Trozo { texto, resaltado } in &r.fragmento {
             if *resaltado && color {

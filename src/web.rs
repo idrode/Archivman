@@ -24,7 +24,9 @@ use serde::{Deserialize, Serialize};
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 
+use crate::ocr::{self, Ocr};
 use crate::search::{self, Resultado};
+use crate::tokens;
 
 /// Solo se escucha en local; se expone con `tailscale serve`, nunca con `funnel`.
 const DIRECCION: Ipv4Addr = Ipv4Addr::LOCALHOST;
@@ -44,9 +46,13 @@ struct Web;
 pub struct Estado {
     datos: Arc<PathBuf>,
     indice: Arc<PathBuf>,
+    /// Para leer de la caché de OCR dónde están las palabras (marcas en
+    /// páginas escaneadas). None si no hay tesseract.
+    ocr: Option<Arc<Ocr>>,
 }
 
 impl Estado {
+    /// Con la caché de OCR por defecto, si tesseract está instalado.
     pub fn new(datos: &Path, indice: &Path) -> Result<Self> {
         let datos = datos
             .canonicalize()
@@ -54,7 +60,14 @@ impl Estado {
         Ok(Self {
             datos: Arc::new(datos),
             indice: Arc::new(indice.to_path_buf()),
+            ocr: Ocr::nuevo(&ocr::cache_por_defecto()).ok().map(Arc::new),
         })
+    }
+
+    /// Cambia el OCR con el que se leen las marcas (otra caché, o ninguno).
+    pub fn con_ocr(mut self, ocr: Option<Ocr>) -> Self {
+        self.ocr = ocr.map(Arc::new);
+        self
     }
 }
 
@@ -62,6 +75,8 @@ pub fn router(estado: Estado) -> Router {
     Router::new()
         .route("/", get(inicio))
         .route("/api/buscar", get(api_buscar))
+        .route("/api/maquinas", get(api_maquinas))
+        .route("/api/marcas", get(api_marcas))
         .route("/pdf/{maquina}/{*archivo}", get(pdf))
         .route("/static/{*ruta}", get(estatico))
         .route("/vendor/{*ruta}", get(vendor))
@@ -200,6 +215,37 @@ struct ParamsBuscar {
     #[serde(default)]
     q: String,
     limite: Option<usize>,
+    /// Solo esta máquina (carpeta); vacío o ausente: todas.
+    #[serde(default)]
+    maquina: String,
+}
+
+#[derive(Serialize)]
+struct RespuestaMaquinas {
+    maquinas: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
+}
+
+/// Lista de máquinas del índice, para el selector de la página.
+async fn api_maquinas(State(estado): State<Estado>) -> Response {
+    let indice = estado.indice.clone();
+    match tokio::task::spawn_blocking(move || search::maquinas(&indice)).await {
+        Ok(Ok(maquinas)) => Json(RespuestaMaquinas {
+            maquinas,
+            error: None,
+        })
+        .into_response(),
+        Ok(Err(e)) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(RespuestaMaquinas {
+                maquinas: vec![],
+                error: Some(format!("{e:#}")),
+            }),
+        )
+            .into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
 }
 
 #[derive(Serialize)]
@@ -223,8 +269,17 @@ async fn api_buscar(State(estado): State<Estado>, Query(p): Query<ParamsBuscar>)
     }
     let indice = estado.indice.clone();
     let q = p.q.clone();
+    let maquina = p.maquina.trim().to_string();
     let hay_indice = indice.join("meta.json").is_file();
-    let res = tokio::task::spawn_blocking(move || search::buscar(&indice, &q, limite)).await;
+    let res = tokio::task::spawn_blocking(move || {
+        let carpeta = if maquina.is_empty() {
+            None
+        } else {
+            Some(search::resolver_maquina(&indice, &maquina)?)
+        };
+        search::buscar_en(&indice, &q, carpeta.as_deref(), limite)
+    })
+    .await;
     match res {
         Ok(Ok(resultados)) => Json(RespuestaBuscar {
             resultados,
@@ -243,6 +298,67 @@ async fn api_buscar(State(estado): State<Estado>, Query(p): Query<ParamsBuscar>)
             };
             (estado_http, Json(respuesta)).into_response()
         }
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct ParamsMarcas {
+    maquina: String,
+    archivo: String,
+    #[serde(default)]
+    q: String,
+}
+
+/// Marcas de una página escaneada: caja en fracciones de la página.
+#[derive(Serialize)]
+struct Marca {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+}
+
+#[derive(Serialize)]
+struct PaginaMarcas {
+    pagina: u64,
+    marcas: Vec<Marca>,
+}
+
+/// Dónde está lo buscado en las páginas escaneadas (leídas con OCR) de un
+/// PDF, para pintarlo en el lector. Páginas en orden; solo las que tienen
+/// alguna marca. Sin OCR o sin páginas escaneadas: lista vacía.
+async fn api_marcas(State(estado): State<Estado>, Query(p): Query<ParamsMarcas>) -> Response {
+    let Some(ruta) = resolver_pdf(&estado.datos, &p.maquina, &p.archivo) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let terminos = tokens::terminos_consulta(&p.q);
+    let Some(ocr) = estado.ocr.clone().filter(|_| !terminos.is_empty()) else {
+        return Json(Vec::<PaginaMarcas>::new()).into_response();
+    };
+    let res = tokio::task::spawn_blocking(move || -> Result<Vec<PaginaMarcas>> {
+        Ok(ocr
+            .guardadas(&ruta)?
+            .into_iter()
+            .map(|(pagina, leida)| PaginaMarcas {
+                pagina,
+                marcas: ocr::marcas(&leida, &terminos)
+                    .into_iter()
+                    .map(|m| Marca {
+                        x: m.x,
+                        y: m.y,
+                        w: m.w,
+                        h: m.h,
+                    })
+                    .collect(),
+            })
+            .filter(|p| !p.marcas.is_empty())
+            .collect())
+    })
+    .await;
+    match res {
+        Ok(Ok(paginas)) => Json(paginas).into_response(),
+        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }

@@ -88,8 +88,13 @@ fn esperado(consulta: &str) -> &'static BTreeSet<Clave> {
 #[test]
 fn el_informe_cuenta_todo() {
     let f = fijo();
-    assert_eq!(f.informe.pdfs, 5);
-    assert_eq!(f.informe.paginas, 210);
+    assert_eq!(f.informe.pdfs, 7);
+    assert_eq!(f.informe.paginas, 221);
+    // Sin OCR no se lee ninguna escaneada
+    assert!(f.informe.ocr.is_empty());
+    // plegadora12: 10 hojas con cajetín, 5 de ellas listas
+    assert_eq!(f.informe.con_titulo, 10);
+    assert_eq!(f.informe.listas, 5);
     assert!(f.informe.errores.is_empty(), "{:?}", f.informe.errores);
 }
 
@@ -109,7 +114,7 @@ fn paginas_sin_texto_se_listan() {
         )
         .collect();
     assert_eq!(listadas, f.esperado.sin_texto);
-    assert_eq!(listadas.len(), 7);
+    assert_eq!(listadas.len(), 8);
 }
 
 /// Cada término vigilado devuelve exactamente sus páginas, ni una más.
@@ -242,7 +247,7 @@ fn sin_acentos_ni_mayusculas() {
 /// "prensa 15" pone primero todas las páginas de la prensa 15 y ninguna de la 5.
 #[test]
 fn nombre_de_maquina_primero() {
-    for maquina in ["prensa 15", "prensa 5"] {
+    for maquina in ["prensa 15", "prensa 5", "plegadora 12"] {
         let esperadas = &fijo().esperado.primeros[maquina];
         let r = buscar(maquina);
         let primeras: BTreeSet<Clave> = r.iter().take(esperadas.len()).map(clave).collect();
@@ -255,6 +260,150 @@ fn nombre_de_maquina_primero() {
     let p15 = &fijo().esperado.primeros["prensa 15"];
     let p5 = &fijo().esperado.primeros["prensa 5"];
     assert!(p15.is_disjoint(p5));
+}
+
+/// Da igual escribir la máquina junta, separada o con guion, tenga o no
+/// guion la carpeta.
+#[test]
+fn nombre_de_maquina_junto_o_separado() {
+    let p15 = paginas("prensa 15");
+    let carpeta_p15: BTreeSet<Clave> = p15.iter().filter(|c| c.0 == "prensa-15").cloned().collect();
+    assert_eq!(carpeta_p15.len(), 5);
+    assert!(paginas("prensa15").is_superset(&carpeta_p15));
+    let p12 = paginas("plegadora 12");
+    assert_eq!(p12.len(), 10);
+    assert_eq!(paginas("plegadora12"), p12);
+    assert_eq!(paginas("plegadora-12"), p12);
+    assert_eq!(paginas("Plegadora 12"), p12);
+}
+
+fn en(maquina: &str, consulta: &str) -> Vec<Resultado> {
+    let carpeta = search::resolver_maquina(&fijo().indice, maquina).unwrap();
+    search::buscar_en(&fijo().indice, consulta, Some(&carpeta), 10_000).unwrap()
+}
+
+#[test]
+fn lista_y_eleccion_de_maquinas() {
+    let ix = &fijo().indice;
+    assert_eq!(
+        search::maquinas(ix).unwrap(),
+        [
+            "escaneos",
+            "nave-norte",
+            "plegadora12",
+            "prensa-15",
+            "prensa-5",
+            "presse-07"
+        ]
+    );
+    for (escrita, carpeta) in [
+        ("prensa 15", "prensa-15"),
+        ("PRENSA15", "prensa-15"),
+        ("prensa-5", "prensa-5"),
+        ("plegadora 12", "plegadora12"),
+        ("Presse 07", "presse-07"),
+    ] {
+        assert_eq!(search::resolver_maquina(ix, escrita).unwrap(), carpeta);
+    }
+    let e = format!("{:#}", search::resolver_maquina(ix, "prensa").unwrap_err());
+    assert!(e.contains("prensa-15") && e.contains("plegadora12"), "{e}");
+    assert!(search::resolver_maquina(ix, "prensa 1").is_err());
+}
+
+/// Con máquina elegida solo salen sus páginas, y todas las que tocan.
+#[test]
+fn filtro_por_maquina() {
+    for (maquina, carpeta) in [("prensa 15", "prensa-15"), ("presse07", "presse-07")] {
+        for q in ["KM3", "Y12", "Q1.2", "electrovalvula"] {
+            let obtenidas: BTreeSet<Clave> = en(maquina, q).iter().map(clave).collect();
+            let esperadas: BTreeSet<Clave> = esperado(q)
+                .iter()
+                .filter(|c| c.0 == carpeta)
+                .cloned()
+                .collect();
+            assert_eq!(obtenidas, esperadas, "{q} en {maquina}");
+        }
+    }
+    // KM3 sale en nave-norte y prensa-5, pero no si se elige prensa 15
+    assert!(paginas("KM3").iter().any(|c| c.0 == "nave-norte"));
+    assert!(
+        en("prensa 15", "KM3")
+            .iter()
+            .all(|r| r.maquina == "prensa-15")
+    );
+    // Nada de la máquina: sin resultados, no error
+    assert!(en("plegadora 12", "KM3").is_empty());
+}
+
+fn primera(maquina: &str, consulta: &str) -> (u64, Option<String>) {
+    let r = &en(maquina, consulta)[0];
+    (r.pagina, r.titulo.clone())
+}
+
+/// La hoja de esquema sale antes que las listas que repiten la referencia.
+#[test]
+fn esquema_antes_que_listas() {
+    let r = buscar("KM8");
+    let orden: Vec<u64> = r.iter().map(|r| r.pagina).collect();
+    assert_eq!(orden.len(), 5, "{orden:?}");
+    assert_eq!(orden[0], 2, "{orden:?}");
+    assert_eq!(r[0].titulo.as_deref(), Some("Motors"));
+    // Las listas siguen saliendo, detrás
+    let titulos: BTreeSet<_> = r.iter().filter_map(|r| r.titulo.clone()).collect();
+    for t in ["Interconnect diagram", "Cable Overview", "Lista de bornes"] {
+        assert!(titulos.contains(t), "{titulos:?}");
+    }
+}
+
+/// El título de la hoja pesa más que el texto suelto.
+#[test]
+fn titulo_de_hoja_primero() {
+    assert_eq!(
+        primera("plegadora12", "pump"),
+        (3, Some("Hydraulic Pump Unit".into()))
+    );
+    assert_eq!(
+        primera("plegadora12", "hydraulic pump"),
+        (3, Some("Hydraulic Pump Unit".into()))
+    );
+    assert_eq!(primera("plegadora12", "motors").0, 2);
+    assert_eq!(primera("plegadora12", "plc diagram").0, 4);
+    assert_eq!(
+        primera("plegadora12", "butt end"),
+        (10, Some("Butt-end Detached".into()))
+    );
+    // Sin cajetín no hay título
+    assert!(buscar("KA97")[0].titulo.is_none());
+}
+
+/// Direcciones de Allen-Bradley: enteras y por sus prefijos.
+#[test]
+fn direcciones_allen_bradley() {
+    let tarjeta = BTreeSet::from([("plegadora12".to_string(), "esquema.pdf".to_string(), 4)]);
+    for q in ["I:13.1/11", "i:13.1", "I:13", "I:13.10/2", "I:13.10"] {
+        assert_eq!(paginas(q), tarjeta, "{q}");
+    }
+    assert!(paginas("I:13.1/1").is_empty());
+    assert!(paginas("13.1/11").is_empty());
+}
+
+/// Mientras se escribe una dirección, cada paso encuentra algo y nunca
+/// desaparece la buena: `i:` -> `i:2` -> `i:2.1` -> `i:2.1/a` -> `i:2.1/a+`.
+#[test]
+fn direccion_de_plc_paso_a_paso() {
+    let analogica = ("plegadora12".to_string(), "esquema.pdf".to_string(), 5);
+    for q in ["i:", "I:", "i:2", "i:2.1", "i:2.1/a", "I:2.1/A+"] {
+        let r = paginas(q);
+        assert!(r.contains(&analogica), "{q}: {r:?}");
+    }
+    // i: encuentra todas las hojas con entradas I:
+    assert_eq!(paginas("i:"), *esperado("I:"));
+    assert_eq!(paginas("I:2"), *esperado("I:2"));
+    // I:2 no se confunde con I:20 (que está sola en la hoja 4), ni al revés
+    let plc = ("plegadora12".to_string(), "esquema.pdf".to_string(), 4);
+    assert!(esperado("I:20").contains(&plc));
+    assert!(!paginas("I:2").contains(&plc));
+    assert!(!paginas("I:20").contains(&analogica));
 }
 
 #[test]

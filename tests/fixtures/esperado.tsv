@@ -329,6 +329,7 @@ consulta	modo	maquina	archivo	pagina
 +P2-KM30	exacto	nave-norte	esquemas-nave.pdf	128
 +P2-KM30	exacto	nave-norte	esquemas-nave.pdf	130
 +P2-KM30	exacto	nave-norte	esquemas-nave.pdf	170
+-	sin-texto	escaneos	fotocopia.pdf	1
 -	sin-texto	nave-norte	esquemas-nave.pdf	9
 -	sin-texto	nave-norte	esquemas-nave.pdf	47
 -	sin-texto	nave-norte	esquemas-nave.pdf	88
@@ -425,6 +426,9 @@ consulta	modo	maquina	archivo	pagina
 =A1+P2-KM30	exacto	nave-norte	esquemas-nave.pdf	130
 =A1+P2-KM30	exacto	nave-norte	esquemas-nave.pdf	170
 =B2+P9-KM7	exacto	nave-norte	esquemas-nave.pdf	177
+EV	exacto	plegadora12	esquema.pdf	3
+EV/30	exacto	plegadora12	esquema.pdf	3
+EV/3A	exacto	plegadora12	esquema.pdf	3
 I0.0	exacto	nave-norte	esquemas-nave.pdf	1
 I0.0	exacto	nave-norte	esquemas-nave.pdf	2
 I0.0	exacto	nave-norte	esquemas-nave.pdf	6
@@ -581,6 +585,19 @@ I0.1	exacto	nave-norte	esquemas-nave.pdf	183
 I0.1	exacto	nave-norte	esquemas-nave.pdf	185
 I0.1	exacto	nave-norte	esquemas-nave.pdf	191
 I0.1	exacto	nave-norte	esquemas-nave.pdf	194
+I:	exacto	plegadora12	esquema.pdf	4
+I:	exacto	plegadora12	esquema.pdf	5
+I:13	exacto	plegadora12	esquema.pdf	4
+I:13.1	exacto	plegadora12	esquema.pdf	4
+I:13.1/11	exacto	plegadora12	esquema.pdf	4
+I:13.10	exacto	plegadora12	esquema.pdf	4
+I:13.10/2	exacto	plegadora12	esquema.pdf	4
+I:2	exacto	plegadora12	esquema.pdf	5
+I:2.1	exacto	plegadora12	esquema.pdf	5
+I:2.1/A	exacto	plegadora12	esquema.pdf	5
+I:20	exacto	plegadora12	esquema.pdf	4
+I:20.1	exacto	plegadora12	esquema.pdf	4
+I:20.1/A	exacto	plegadora12	esquema.pdf	4
 KA97	exacto	nave-norte	esquemas-nave.pdf	13
 KM3	exacto	nave-norte	esquemas-nave.pdf	1
 KM3	exacto	nave-norte	esquemas-nave.pdf	2
@@ -749,7 +766,16 @@ KM3:A1	exacto	nave-norte	esquemas-nave.pdf	162
 KM3:A1	exacto	nave-norte	esquemas-nave.pdf	165
 KM3:A1	exacto	nave-norte	esquemas-nave.pdf	176
 KM7	exacto	nave-norte	esquemas-nave.pdf	177
+KM8	exacto	plegadora12	esquema.pdf	2
+KM8	exacto	plegadora12	esquema.pdf	6
+KM8	exacto	plegadora12	esquema.pdf	7
+KM8	exacto	plegadora12	esquema.pdf	8
+KM8	exacto	plegadora12	esquema.pdf	9
 M12.3	exacto	nave-norte	esquemas-nave.pdf	140
+M4	exacto	plegadora12	esquema.pdf	3
+M4/EV	exacto	plegadora12	esquema.pdf	3
+M4/EV/30	exacto	plegadora12	esquema.pdf	3
+M4/EV/3A	exacto	plegadora12	esquema.pdf	3
 Q1.2	exacto	nave-norte	esquemas-nave.pdf	2
 Q1.2	exacto	nave-norte	esquemas-nave.pdf	3
 Q1.2	exacto	nave-norte	esquemas-nave.pdf	8
@@ -1472,6 +1498,16 @@ electrovanne	exacto	prensa-15	hidraulico.pdf	2
 electrovanne	exacto	presse-07	schema.pdf	1
 munon	exacto	nave-norte	esquemas-nave.pdf	130
 muñón	exacto	nave-norte	esquemas-nave.pdf	130
+plegadora 12	primeros	plegadora12	esquema.pdf	1
+plegadora 12	primeros	plegadora12	esquema.pdf	2
+plegadora 12	primeros	plegadora12	esquema.pdf	3
+plegadora 12	primeros	plegadora12	esquema.pdf	4
+plegadora 12	primeros	plegadora12	esquema.pdf	5
+plegadora 12	primeros	plegadora12	esquema.pdf	6
+plegadora 12	primeros	plegadora12	esquema.pdf	7
+plegadora 12	primeros	plegadora12	esquema.pdf	8
+plegadora 12	primeros	plegadora12	esquema.pdf	9
+plegadora 12	primeros	plegadora12	esquema.pdf	10
 prensa 15	primeros	nave-norte	esquemas-nave.pdf	1
 prensa 15	primeros	nave-norte	esquemas-nave.pdf	2
 prensa 15	primeros	nave-norte	esquemas-nave.pdf	3

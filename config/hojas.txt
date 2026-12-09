@@ -1,0 +1,52 @@
+# Títulos de hoja para archivman.
+#
+# Este es el archivo por defecto (va dentro del programa). Para cambiarlo,
+# cópialo a ~/.config/archivman/hojas.txt, edítalo y vuelve a indexar:
+#   archivman index
+#
+# Da igual mayúsculas y acentos. Las líneas que empiezan por # no cuentan.
+
+[etiquetas]
+# Etiqueta del cajetín que va justo antes del título de la hoja.
+# En EPLAN sale como «Page Denomination : Motors».
+page denomination
+page description
+sheet title
+sheet description
+denominación de página
+denominación de la página
+denominación de hoja
+descripción de página
+descripción de la hoja
+título de hoja
+título de la hoja
+désignation du folio
+désignation de la page
+dénomination du folio
+titre du folio
+titre de la page
+denominazione pagina
+descrizione pagina
+titolo pagina
+seitenbenennung
+
+[listas]
+# Si el título de la hoja contiene alguna de estas palabras, es una hoja de
+# lista o índice: se encuentra igual, pero sale detrás de los esquemas.
+table of contents
+contents
+index
+índice
+sommaire
+interconnect
+cable
+terminal
+bornes
+borneros
+bornier
+list
+lista
+liste
+nomenclatura
+nomenclature
+cabinet layout

@@ -6,7 +6,8 @@
 //! - Bornes: `X1:15` da también `x1`; `-KM3:A1` da también `km3`.
 //! - Designaciones IEC 81346: `=A1+P2-KM3` da la entera y cada tramo seguido
 //!   (`=a1`, `=a1+p2`, `+p2`, `+p2-km3`, `km3`...).
-//! - Direcciones de PLC: `%Q1.2` da `%q1.2` y `q1.2`.
+//! - Direcciones de PLC: `%Q1.2` da `%q1.2` y `q1.2`. Las de Allen-Bradley
+//!   dan también sus prefijos: `I:13.1/11` da `i:13.1` e `i:13` (nunca `i`).
 //! - Palabras con guion (`prensa-15`, `électro-vanne`) dan la entera y sus partes.
 //!
 //! Al indexar se emiten todas las variantes en la misma posición. Al buscar,
@@ -36,6 +37,8 @@ pub fn normalizar(texto: &str) -> String {
             'ý' | 'ÿ' => salida.push('y'),
             'œ' => salida.push_str("oe"),
             'æ' => salida.push_str("ae"),
+            // Guion invisible (U+00AD): EPLAN lo usa en títulos como «Butt­end».
+            '\u{ad}' => salida.push('-'),
             _ => salida.push(c),
         }
     }
@@ -149,9 +152,88 @@ fn clasificar(n: &str) -> Clase {
     }
 }
 
+/// Archivo de una dirección de Allen-Bradley: una letra y como mucho dos
+/// cifras (`i`, `o`, `b3`, `n7`).
+fn es_archivo_ab(s: &str) -> bool {
+    let mut c = s.chars();
+    c.next().is_some_and(|c| c.is_ascii_alphabetic())
+        && s.len() <= 3
+        && c.all(|c| c.is_ascii_digit())
+}
+
+/// Dirección de PLC de Allen-Bradley (`i:13.1/11`, `i:2.1/ab1`, `o:2.0`,
+/// `b3:1/5`): archivo, dos puntos y palabra con `.` o `/`. Devuelve la
+/// entera, sus prefijos (`i:13.1`, `i:13`) y el archivo con dos puntos
+/// (`i:`). Sin `.` ni `/` (`x1:15`) es un borne.
+fn direccion_ab(n: &str) -> Option<Vec<String>> {
+    let (archivo, resto) = n.split_once(':')?;
+    let archivo_ok = es_archivo_ab(archivo);
+    // palabra[.subelemento][/bit]: palabra y subelemento en cifras; el bit
+    // puede llevar letras (`/a`, `/ab1`: canales de una tarjeta)
+    let cifras = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+    let alfanumerico = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric());
+    let (sin_bit, bit) = match resto.split_once('/') {
+        Some((a, b)) => (a, Some(b)),
+        None => (resto, None),
+    };
+    let (palabra, sub) = match sin_bit.split_once('.') {
+        Some((a, b)) => (a, Some(b)),
+        None => (sin_bit, None),
+    };
+    let resto_ok = cifras(palabra)
+        && sub.is_none_or(cifras)
+        && bit.is_none_or(alfanumerico)
+        && (sub.is_some() || bit.is_some());
+    if !archivo_ok || !resto_ok {
+        return None;
+    }
+    let mut salida = vec![n.to_string()];
+    if let Some((antes, _)) = n.split_once('/') {
+        salida.push(antes.to_string());
+    }
+    if let Some((antes, _)) = n.split_once('.') {
+        salida.push(antes.to_string());
+    }
+    salida.push(format!("{archivo}:"));
+    Some(salida)
+}
+
+/// Código con barras de los esquemas hidráulicos (`m4/ev/3a`: máquina 4,
+/// electroválvula, 3A): da el entero y cada tramo seguido que empiece por
+/// letra (`m4`, `m4/ev`, `ev`, `ev/3a`), nunca un número suelto (`3a`).
+/// Solo si empieza por letra y no lleva `:` (`15/20` o `x1:15/a` no lo son).
+fn codigo_con_barras(n: &str) -> Option<Vec<String>> {
+    if !n.contains('/') || n.contains(':') || !n.starts_with(|c: char| c.is_alphabetic()) {
+        return None;
+    }
+    let tramos: Vec<&str> = n.split('/').collect();
+    if tramos.iter().any(|t| !t.chars().any(char::is_alphanumeric)) {
+        return None;
+    }
+    let mut salida = vec![n.to_string()];
+    for i in 0..tramos.len() {
+        if !tramos[i].starts_with(|c: char| c.is_alphabetic()) {
+            continue;
+        }
+        for j in i..tramos.len() {
+            let t = tramos[i..=j].join("/");
+            if !salida.contains(&t) {
+                salida.push(t);
+            }
+        }
+    }
+    Some(salida)
+}
+
 /// Variantes de una referencia normalizada (la primera es la principal).
 fn variantes_referencia(n: &str) -> Vec<String> {
     let principal = quitar_guion(n).to_string();
+    if let Some(ab) = direccion_ab(&principal) {
+        return ab;
+    }
+    if let Some(tramos) = codigo_con_barras(&principal) {
+        return tramos;
+    }
     let mut salida = vec![principal.clone()];
     let mut bases = vec![principal.clone()];
     if let Some(sin_pct) = principal.strip_prefix('%') {
@@ -241,39 +323,88 @@ pub fn tokens_indice(texto: &str) -> Vec<Token> {
 
 /// Términos de una consulta, en orden. Ninguna sintaxis especial: `-`, `:`,
 /// `+` o `campo:valor` son parte de la referencia buscada.
+/// `i:` o `O:` escritos solos (una letra y dos puntos) buscan todas las
+/// direcciones de PLC de ese archivo, como cuando se va escribiendo `i:2.1`.
 pub fn terminos_consulta(consulta: &str) -> Vec<String> {
     trozos(consulta)
         .into_iter()
-        .flat_map(|r| terminos_consulta_trozo(&normalizar(&consulta[r])))
+        .flat_map(|r| {
+            let n = normalizar(&consulta[r.clone()]);
+            let archivo_solo = consulta[r.end..].starts_with(':')
+                && consulta[r.end + 1..]
+                    .chars()
+                    .next()
+                    .is_none_or(|c| es_separador(c) || c == ':')
+                && n.chars().count() == 1
+                && es_archivo_ab(&n);
+            if archivo_solo {
+                vec![format!("{n}:")]
+            } else {
+                terminos_consulta_trozo(&n)
+            }
+        })
         .collect()
 }
 
-/// Tokens del nombre de la carpeta: se trocea por todo lo que no es letra o cifra.
+/// Tokens del nombre de la carpeta. Se trocea por todo lo que no es letra o
+/// cifra y entre letras y cifras (`prensa15` -> `prensa`, `15`), y además se
+/// emite el nombre todo junto (`prensa15`) en la primera posición. Así
+/// `prensa 15`, `prensa-15` y `prensa15` encuentran `prensa15` y `prensa-15`.
 pub fn tokens_maquina(nombre: &str) -> Vec<Token> {
-    let mut tokens = Vec::new();
-    let mut inicio = None;
-    let mut posicion = 0;
-    let mut cerrar = |ini: usize, fin: usize, tokens: &mut Vec<Token>| {
-        tokens.push(Token {
-            offset_from: ini,
-            offset_to: fin,
-            position: posicion,
-            text: normalizar(&nombre[ini..fin]),
-            position_length: 1,
-        });
-        posicion += 1;
-    };
+    let mut rangos: Vec<Range<usize>> = Vec::new();
+    let mut inicio: Option<(usize, bool)> = None; // (byte, es cifra)
     for (i, c) in nombre.char_indices() {
         if c.is_alphanumeric() {
-            inicio.get_or_insert(i);
-        } else if let Some(ini) = inicio.take() {
-            cerrar(ini, i, &mut tokens);
+            let cifra = c.is_numeric();
+            match inicio {
+                Some((ini, tipo)) if tipo != cifra => {
+                    rangos.push(ini..i);
+                    inicio = Some((i, cifra));
+                }
+                None => inicio = Some((i, cifra)),
+                _ => {}
+            }
+        } else if let Some((ini, _)) = inicio.take() {
+            rangos.push(ini..i);
         }
     }
-    if let Some(ini) = inicio {
-        cerrar(ini, nombre.len(), &mut tokens);
+    if let Some((ini, _)) = inicio {
+        rangos.push(ini..nombre.len());
+    }
+    let mut tokens: Vec<Token> = rangos
+        .iter()
+        .enumerate()
+        .map(|(posicion, r)| Token {
+            offset_from: r.start,
+            offset_to: r.end,
+            position: posicion,
+            text: normalizar(&nombre[r.clone()]),
+            position_length: 1,
+        })
+        .collect();
+    if tokens.len() > 1 {
+        let junto: String = tokens.iter().map(|t| t.text.as_str()).collect();
+        tokens.insert(
+            1,
+            Token {
+                offset_from: rangos[0].start,
+                offset_to: rangos[rangos.len() - 1].end,
+                position: 0,
+                text: junto,
+                position_length: 1,
+            },
+        );
     }
     tokens
+}
+
+/// Nombre de máquina reducido a letras y cifras sin acentos: `Prensa-15`,
+/// `prensa 15` y `prensa15` dan `prensa15`. Sirve para elegir la carpeta.
+pub fn clave_maquina(nombre: &str) -> String {
+    normalizar(nombre)
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .collect()
 }
 
 #[derive(Clone)]
@@ -446,12 +577,93 @@ mod tests {
         assert!(terminos_consulta(" - : ").is_empty());
     }
 
+    fn maquina(nombre: &str) -> Vec<(String, usize)> {
+        tokens_maquina(nombre)
+            .into_iter()
+            .map(|t| (t.text, t.position))
+            .collect()
+    }
+
     #[test]
     fn nombre_de_maquina() {
-        let t: Vec<_> = tokens_maquina("Prensa-15")
-            .into_iter()
-            .map(|t| t.text)
-            .collect();
-        assert_eq!(t, ["prensa", "15"]);
+        let esperado = [("prensa", 0), ("prensa15", 0), ("15", 1)].map(|(t, p)| (t.into(), p));
+        assert_eq!(maquina("Prensa-15"), esperado);
+        assert_eq!(maquina("prensa15"), esperado);
+        assert_eq!(maquina("PRENSA 15"), esperado);
+        assert_eq!(maquina("lacados"), [("lacados".into(), 0)]);
+        assert_eq!(
+            maquina("Línea_2b"),
+            [("linea", 0), ("linea2b", 0), ("2", 1), ("b", 2)].map(|(t, p)| (t.into(), p))
+        );
+    }
+
+    #[test]
+    fn clave_de_maquina() {
+        for n in ["prensa15", "Prensa-15", "prensa 15", "PRENSA_15"] {
+            assert_eq!(clave_maquina(n), "prensa15", "{n}");
+        }
+        assert_eq!(clave_maquina("Presse-07"), "presse07");
+    }
+
+    #[test]
+    fn codigos_con_barras_por_tramos() {
+        assert_eq!(
+            indice("M4/EV/3A"),
+            ["m4/ev/3a", "m4", "m4/ev", "ev", "ev/3a"]
+        );
+        assert_eq!(indice("M5/PS/2"), ["m5/ps/2", "m5", "m5/ps", "ps", "ps/2"]);
+        // Barra final (como lee a veces el OCR): se quita
+        assert_eq!(indice("M5/TRC/"), ["m5/trc", "m5", "trc"]);
+        // Nunca el número suelto, ni números con barra
+        no_tiene("M4/EV/3A", &["3a", "3"]);
+        no_tiene("M4/EV/3A", &["m4/ev/3"]);
+        assert_eq!(indice("Hoja 15/20"), ["hoja", "15/20"]);
+        assert_eq!(indice("1500/5A"), ["1500/5a"]);
+        // Palabras con barra sin cifras siguen igual
+        assert_eq!(indice("caudal l/min"), ["caudal", "l/min"]);
+        // Las direcciones de PLC y los bornes no cambian
+        assert_eq!(indice("I:2.1/A+"), ["i:2.1/a", "i:2.1", "i:2", "i:"]);
+        assert_eq!(terminos_consulta("m4/ev"), ["m4/ev"]);
+        assert_eq!(terminos_consulta("EV"), ["ev"]);
+    }
+
+    #[test]
+    fn direcciones_allen_bradley_con_prefijos() {
+        assert_eq!(indice("I:13.1/11"), ["i:13.1/11", "i:13.1", "i:13", "i:"]);
+        assert_eq!(indice("O:18.1/13"), ["o:18.1/13", "o:18.1", "o:18", "o:"]);
+        assert_eq!(indice("O:2.0"), ["o:2.0", "o:2", "o:"]);
+        assert_eq!(indice("B3:1/5"), ["b3:1/5", "b3:1", "b3:"]);
+        // Canales con letras y signo, como salen en los esquemas reales
+        assert_eq!(indice("I:2.1/A+"), ["i:2.1/a", "i:2.1", "i:2", "i:"]);
+        assert_eq!(indice("I:2.1/AB1+"), ["i:2.1/ab1", "i:2.1", "i:2", "i:"]);
+        assert_eq!(indice("O:8.2+"), ["o:8.2", "o:8", "o:"]);
+        assert_eq!(indice("O:8.2\u{ad}"), ["o:8.2", "o:8", "o:"]);
+        no_tiene("I:2.1/A+", &["i", "a", "2.1"]);
+        no_tiene("I:20.1/A", &["i:2", "i:2.1"]);
+        // nunca la letra suelta ni el número suelto
+        no_tiene("I:13.1/11", &["i", "13.1/11", "13.1", "11"]);
+        // prefijos exactos: I:13.10/2 no da i:13.1
+        no_tiene("I:13.10/2", &["i:13.1"]);
+        // bornes y designaciones siguen igual
+        assert_eq!(indice("X1:15"), ["x1:15", "x1"]);
+        assert_eq!(indice("-KM3:A1"), ["km3:a1", "km3"]);
+        assert_eq!(terminos_consulta("I:13.1"), ["i:13.1"]);
+        assert_eq!(terminos_consulta("i:2"), ["i:2"]);
+        assert_eq!(terminos_consulta("I:2.1/A+"), ["i:2.1/a"]);
+    }
+
+    #[test]
+    fn letra_y_dos_puntos_busca_el_archivo_de_plc() {
+        assert_eq!(terminos_consulta("i:"), ["i:"]);
+        assert_eq!(terminos_consulta("O: motor"), ["o:", "motor"]);
+        // Con más letras o cifras sigue siendo lo de antes
+        assert_eq!(terminos_consulta("X1:"), ["x1"]);
+        assert_eq!(terminos_consulta("Borne:"), ["borne"]);
+    }
+
+    #[test]
+    fn guion_invisible_de_eplan() {
+        assert_eq!(indice("Butt\u{ad}end"), ["butt-end", "butt", "end"]);
+        assert_eq!(indice("Layout PLC \u{ad} Main"), ["layout", "plc", "main"]);
     }
 }

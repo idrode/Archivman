@@ -1,17 +1,98 @@
-#archivmanVolver {
+/* Barra propia de archivman, fija abajo: volver y coincidencias. */
+#archivmanBarra {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(56px + env(safe-area-inset-bottom));
+  padding: 0 10px env(safe-area-inset-bottom);
+  background: var(--toolbar-bg-color, #f9f9fa);
+  border-top: 1px solid var(--toolbar-border-color, #b8b8b8);
+  font: 600 17px system-ui, sans-serif;
+  color: var(--main-color, #0c0c0d);
+}
+#archivmanVolver,
+#archivmanBarra button {
   display: inline-flex;
   align-items: center;
-  height: 100%;
-  min-height: 32px;
-  padding: 0 12px;
-  margin-right: 4px;
-  font: 600 15px system-ui, sans-serif;
-  color: var(--main-color, #0c0c0d);
+  justify-content: center;
+  height: 44px;
+  min-width: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--toolbar-border-color, #b8b8b8);
+  border-radius: 10px;
+  background: var(--field-bg-color, #fff);
+  color: inherit;
+  font: inherit;
   text-decoration: none;
   white-space: nowrap;
-  border-radius: 4px;
+  -webkit-tap-highlight-color: transparent;
 }
-#archivmanVolver:hover,
-#archivmanVolver:active {
+#archivmanVolver { margin-inline-end: auto; }
+#archivmanBarra button:disabled { opacity: 0.4; }
+#archivmanVolver:active,
+#archivmanBarra button:active:not(:disabled) {
   background: var(--button-hover-color, rgb(221 222 223));
+}
+#archivmanContador {
+  min-width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sin anclaje de desplazamiento: al ampliar, todas las hojas cambian de
+   tamaño y Chrome (y los basados en él, como Vanadium) corrige la posición
+   por su cuenta encima de la corrección de PDF.js, y la vista acaba en otra
+   hoja. Firefox no lo hace. */
+#viewerContainer {
+  overflow-anchor: none;
+}
+
+/* Resaltado de lo buscado, bien visible sobre papel blanco (el de PDF.js,
+   rosa y verde claros al 25 %, apenas se ve en un esquema). Los mismos
+   colores que las marcas de las páginas escaneadas:
+   - todas las coincidencias: amarillo con borde naranja;
+   - la actual (◀ / ▶): naranja con borde rojo grueso. */
+.textLayer .highlight {
+  --highlight-bg-color: rgb(255 230 0 / 0.55);
+  --highlight-selected-bg-color: rgb(255 110 0 / 0.55);
+  outline: 2px solid rgb(240 150 0);
+}
+.textLayer .highlight.selected {
+  outline: 3px solid rgb(220 0 0);
+  z-index: 1;
+}
+
+/* Marcas en páginas escaneadas (palabras leídas con OCR) */
+.archivmanMarcas {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.archivmanMarca {
+  position: absolute;
+  background: rgb(255 230 0 / 0.55);
+  outline: 2px solid rgb(240 150 0);
+  border-radius: 2px;
+  mix-blend-mode: multiply;
+}
+.archivmanMarca.actual {
+  background: rgb(255 110 0 / 0.55);
+  outline: 3px solid rgb(220 0 0);
+}
+
+/* Que la barra no tape el final del documento */
+body.archivmanConBarra #outerContainer {
+  height: calc(100% - 56px - env(safe-area-inset-bottom));
+}
+
+/* En el móvil la barra de PDF.js no cabe: fuera las herramientas de
+   anotar (no hacen falta para consultar un esquema). */
+#editorModeButtons,
+#editorModeSeparator {
+  display: none !important;
 }

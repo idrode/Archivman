@@ -27,12 +27,18 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Orden {
-    /// Indexa (o regenera) el índice a partir de los PDFs
-    Index,
+    /// Indexa (o regenera) el índice a partir de los PDFs. Las páginas
+    /// escaneadas se leen con OCR (tesseract) si está instalado
+    Index {
+        /// No leer las páginas escaneadas con OCR (más rápido)
+        #[arg(long)]
+        sin_ocr: bool,
+    },
     /// Busca en el índice desde la terminal
     #[command(
         after_help = "Ejemplos:\n  archivman search prensa 15\n  archivman search -KM3\n  \
-                            archivman search --limit 30 X1:15\n\n\
+                            archivman search --limit 30 X1:15\n  \
+                            archivman search --maquina prensa15 11M0\n\n\
                             Las opciones van antes de la consulta: todo lo que va detrás \
                             se busca tal cual."
     )]
@@ -40,6 +46,10 @@ enum Orden {
         /// Número máximo de resultados
         #[arg(long, default_value_t = 10)]
         limit: usize,
+        /// Buscar solo en esta máquina (carpeta). Da igual prensa15, prensa-15
+        /// o "prensa 15"
+        #[arg(long, short)]
+        maquina: Option<String>,
         /// Texto a buscar, por ejemplo prensa 15, -KM3 o X1:15 (sin comillas)
         #[arg(
             required = true,
@@ -74,10 +84,12 @@ fn main() -> Result<()> {
 
     let cli = Cli::parse();
     match cli.orden {
-        Orden::Index => index::ejecutar(&cli.data, &cli.index),
-        Orden::Search { limit, consulta } => {
-            search::ejecutar(&cli.index, &consulta.join(" "), limit)
-        }
+        Orden::Index { sin_ocr } => index::ejecutar(&cli.data, &cli.index, !sin_ocr),
+        Orden::Search {
+            limit,
+            maquina,
+            consulta,
+        } => search::ejecutar(&cli.index, &consulta.join(" "), maquina.as_deref(), limit),
         Orden::Serve { port } => web::ejecutar(&cli.data, &cli.index, port),
     }
 }

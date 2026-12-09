@@ -15,6 +15,13 @@ hidráulicos) desde el móvil durante una avería. Prototipo de un solo usuario.
   sudo emerge --ask app-text/poppler
   ```
 
+- Opcional, para buscar en PDFs escaneados (fotocopias): `tesseract` con inglés
+
+  ```sh
+  echo "app-text/tessdata_best L10N: es fr it en" | sudo tee /etc/portage/package.use/tesseract
+  sudo emerge --ask app-text/tesseract app-text/tessdata_best
+  ```
+
 ## Carpeta de datos
 
 Vive fuera del repo (por defecto `~/archivman-data`, se cambia con `--data`).
@@ -33,10 +40,12 @@ El índice se puede borrar y regenerar siempre. Nunca subas PDFs reales ni el
 
 ```sh
 cargo build --release
-archivman index                    # (re)crea el índice e informa de páginas sin texto
+archivman index                    # (re)crea el índice, con OCR de las escaneadas
+archivman index --sin-ocr          # sin OCR (rápido)
 archivman search prensa 15         # sin comillas
 archivman search -KM3              # las referencias no son opciones
 archivman search --limit 30 X1:15  # las opciones van ANTES de la consulta
+archivman search -m prensa15 11M0  # solo en una máquina (prensa15, prensa-15 o "prensa 15")
 archivman --data otra/ruta index   # otra carpeta de datos
 archivman serve --port 8080        # servidor web en 127.0.0.1
 ```
@@ -55,6 +64,44 @@ que ya sea un índice.
 - Todas las palabras deben aparecer (en el texto o en el nombre de la carpeta);
   las páginas donde aparecen juntas y en orden salen antes.
 - Nada se interpreta como sintaxis: `-KM3`, `X1:15` o `texto:Y12` se buscan tal cual.
+- Con una máquina elegida (`-m` en la terminal, selector en la web) solo salen
+  sus páginas. Da igual escribirla junta, separada o con guion.
+
+### PDFs escaneados (OCR)
+
+Si `tesseract` está instalado, `index` lee con OCR las páginas que no tienen
+texto (fotocopias y escaneos). Los PDFs no se tocan.
+
+- Cada página se lee dos veces: tal cual y girada 90°, para las etiquetas en
+  vertical. Idioma: inglés (en los esquemas va mejor y es el doble de rápido;
+  los acentos no importan al buscar).
+- Es lento la primera vez: alrededor de 1 minuto de CPU por página, con
+  varias páginas a la vez. Lo leído se guarda en `~/.cache/archivman/ocr`, así
+  que al volver a indexar solo se leen los PDFs nuevos o cambiados. Esa caché
+  se puede borrar cuando se quiera.
+- Los resultados de páginas escaneadas llevan la marca **OCR**: el texto
+  puede tener errores (`O`/`0`, `I`/`1`), así que si no sale, puede estar.
+- En el lector, lo buscado se marca con un recuadro sobre la imagen (también
+  las palabras en vertical): el OCR guarda dónde está cada palabra. Lo que el
+  OCR leyó mal no se puede marcar.
+- El índice nuevo se construye aparte y sustituye al viejo solo al terminar:
+  si se corta a medias, el anterior sigue funcionando.
+
+### Títulos de hoja y listas
+
+Al indexar se saca el título de cada hoja del cajetín (en EPLAN, «Page
+Denomination : Motors») y se enseña en cada resultado (`pág. 17 · Motors`).
+
+- Las palabras que están en el título pesan más: `rexroth` lleva antes a la
+  hoja «Rexroth Pump Control Unit» que a las que solo lo nombran.
+- Las hojas de lista o índice (contenido, interconexión, cables, bornes, lista
+  de piezas) se encuentran igual, pero salen detrás de los esquemas: `11M0`
+  lleva primero a la hoja del motor, no a las listas de cables que lo repiten.
+
+Las etiquetas del cajetín y las palabras de lista están en
+[`config/hojas.txt`](config/hojas.txt). Para cambiarlas, cópialo a
+`~/.config/archivman/hojas.txt`, edítalo y vuelve a ejecutar `archivman index`.
+El informe de `index` dice cuántas hojas tienen título y cuántas son listas.
 
 | En el PDF | Se encuentra con | Nunca con |
 |---|---|---|
@@ -63,14 +110,20 @@ que ya sea un índice.
 | `-KM3:A1` | `KM3:A1`, `KM3` | `A1` |
 | `=A1+P2-KM3` | entera, `+P2-KM3`, `KM3`, `=A1`… | `A1`, `P2` |
 | `%Q1.2` | `%Q1.2`, `Q1.2` | `Q1.20` |
-| `prensa-15` | `prensa-15`, `prensa 15` | `prensa 5` |
+| `I:13.1/11` (Allen-Bradley) | entera, `I:13.1`, `I:13`, `I:` | `I`, `13.1/11`, `I:13.10` |
+| `I:2.1/A+` (canal con letras) | `I:2.1/A`, `I:2.1`, `I:2`, `I:` | `I:20`, `A` |
+| carpeta `prensa-15` o `prensa15` | `prensa-15`, `prensa 15`, `prensa15` | `prensa 5` |
 
 ## Web y lector
 
 - `/`: caja de búsqueda grande, busca mientras escribes; la consulta queda en
   la URL, así que "atrás" vuelve a los resultados.
+- Debajo, el selector de máquina: se recuerda en el móvil hasta que lo cambies
+  a «Todas las máquinas».
 - Al tocar un resultado se abre PDF.js (local, sin CDN) en esa página, ajustado
   al ancho, con lo buscado resaltado (palabra completa: `X1:15` no marca `X1:150`).
+- Barra fija abajo: **← Buscar** vuelve a los resultados; **◀ / ▶** van a la
+  coincidencia anterior o siguiente (también en páginas escaneadas), con contador.
 - Los PDFs se sirven con peticiones por rangos (esquemas pesados).
 - La web y PDF.js van dentro del binario (`web/`, incrustado al compilar).
   PDF.js se actualiza con `scripts/descargar-pdfjs.sh` (versión y sha256 fijos).
@@ -95,7 +148,9 @@ sudo systemctl kill -s HUP systemd-logind
 ```
 
 El servicio usa `ejemplos/` como datos mientras no haya PDFs reales; cámbialo
-en `ARCHIVMAN_DATA` dentro del `.service`. Regenera el índice al arrancar.
+en `ARCHIVMAN_DATA` dentro del `.service`. Al arrancar, la web se pone en
+marcha enseguida con el índice que haya y se regenera el índice detrás
+(con OCR puede tardar); el nuevo entra solo al terminar.
 
 ## Seguridad
 

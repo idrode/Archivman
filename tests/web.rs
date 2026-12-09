@@ -124,6 +124,45 @@ async fn api_busca_referencias() {
 }
 
 #[tokio::test]
+async fn api_maquinas_y_filtro() {
+    let r = pedir("/api/maquinas").await;
+    assert_eq!(r.estado, StatusCode::OK);
+    let v = r.json();
+    assert_eq!(
+        v["maquinas"],
+        serde_json::json!([
+            "escaneos",
+            "nave-norte",
+            "plegadora12",
+            "prensa-15",
+            "prensa-5",
+            "presse-07"
+        ])
+    );
+    // Solo la máquina elegida (nombre exacto o escrito de otra forma)
+    for m in ["prensa-15", "prensa+15", "PRENSA15"] {
+        let v = pedir(&format!("/api/buscar?q=KM3&maquina={m}"))
+            .await
+            .json();
+        let res = v["resultados"].as_array().unwrap();
+        assert!(!res.is_empty(), "{m}");
+        assert!(res.iter().all(|r| r["maquina"] == "prensa-15"), "{m}: {v}");
+    }
+    // Vacía = todas
+    let v = pedir("/api/buscar?q=KM3&maquina=").await.json();
+    let res = v["resultados"].as_array().unwrap();
+    assert!(res.iter().any(|r| r["maquina"] != "prensa-15"));
+    // Desconocida: error claro
+    let r = pedir("/api/buscar?q=KM3&maquina=torno").await;
+    assert_eq!(r.estado, StatusCode::BAD_REQUEST);
+    assert!(r.json()["error"].as_str().unwrap().contains("torno"));
+    // Título de hoja en el resultado
+    let v = pedir("/api/buscar?q=KM8").await.json();
+    assert_eq!(v["resultados"][0]["titulo"], "Motors");
+    assert!(pedir("/").await.texto().contains("id=\"maquina\""));
+}
+
+#[tokio::test]
 async fn pdf_completo_y_por_rangos() {
     let r = pedir("/pdf/prensa-15/electrico.pdf").await;
     assert_eq!(r.estado, StatusCode::OK);
@@ -156,6 +195,27 @@ async fn no_sirve_nada_fuera_de_los_datos() {
         let r = pedir(uri).await;
         assert_eq!(r.estado, StatusCode::NOT_FOUND, "{uri}");
     }
+    // Las marcas de OCR tampoco: mismas comprobaciones de ruta
+    for (maquina, archivo) in [
+        ("prensa-15", "..%2F..%2F..%2FCargo.toml"),
+        ("..", "prensa-15%2Felectrico.pdf"),
+        ("prensa-15", "%2Fetc%2Fpasswd"),
+        ("prensa-15", "ficha.md"),
+        ("prensa-15", "no-existe.pdf"),
+    ] {
+        let uri = format!("/api/marcas?maquina={maquina}&archivo={archivo}&q=KM3");
+        assert_eq!(pedir(&uri).await.estado, StatusCode::NOT_FOUND, "{uri}");
+    }
+    // Un PDF que sí existe, sin OCR guardado: lista vacía
+    let app = web::router(web::Estado::new(&datos(), indice()).unwrap().con_ocr(None));
+    let r = pedir_con(
+        app,
+        "/api/marcas?maquina=prensa-15&archivo=electrico.pdf&q=KM3",
+        &[],
+    )
+    .await;
+    assert_eq!(r.estado, StatusCode::OK);
+    assert_eq!(r.json(), serde_json::json!([]));
 }
 
 #[tokio::test]
