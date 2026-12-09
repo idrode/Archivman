@@ -38,7 +38,8 @@ enum Orden {
     #[command(
         after_help = "Ejemplos:\n  archivman search prensa 15\n  archivman search -KM3\n  \
                             archivman search --limit 30 X1:15\n  \
-                            archivman search --maquina prensa15 11M0\n\n\
+                            archivman search --maquina prensa15 11M0\n  \
+                            archivman search -t hidraulico bomba\n\n\
                             Las opciones van antes de la consulta: todo lo que va detrás \
                             se busca tal cual."
     )]
@@ -50,6 +51,10 @@ enum Orden {
         /// o "prensa 15"
         #[arg(long, short)]
         maquina: Option<String>,
+        /// Buscar solo en planos de este tipo: eléctrico, hidráulico,
+        /// neumático o manual (vale sin acentos, abreviado o en francés)
+        #[arg(long, short)]
+        tipo: Option<String>,
         /// Texto a buscar, por ejemplo prensa 15, -KM3 o X1:15 (sin comillas)
         #[arg(
             required = true,
@@ -88,8 +93,15 @@ fn main() -> Result<()> {
         Orden::Search {
             limit,
             maquina,
+            tipo,
             consulta,
-        } => search::ejecutar(&cli.index, &consulta.join(" "), maquina.as_deref(), limit),
+        } => search::ejecutar(
+            &cli.index,
+            &consulta.join(" "),
+            maquina.as_deref(),
+            tipo.as_deref(),
+            limit,
+        ),
         Orden::Serve { port } => web::ejecutar(&cli.data, &cli.index, port),
     }
 }

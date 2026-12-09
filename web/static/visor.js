@@ -16,7 +16,11 @@ window.PDFViewerApplicationOptions?.set("sidebarViewOnLoad", SIN_PANEL);
 
 const params = new URLSearchParams(location.search);
 const q = params.get("q") || "";
+// Palabras de la página encontradas en lugar de las escritas (sinónimos o
+// erratas corregidas): se resaltan también (bomba marca pump).
+const equivalentes = params.get("e") || "";
 const maquina = params.get("m") || "";
+const tipo = params.get("t") || "";
 // Página del resultado; se lee antes de que el visor cambie el hash.
 const objetivo = Number(new URLSearchParams(location.hash.slice(1)).get("page")) || 1;
 
@@ -28,7 +32,7 @@ function terminos(texto) {
     .filter((t) => /[\p{L}\p{N}]/u.test(t));
 }
 
-const lista = terminos(q);
+const lista = [...new Set(terminos(`${q} ${equivalentes}`))];
 
 // --- Centrar y ampliar en lo encontrado -----------------------------------
 // Los esquemas suelen ser A3 apaisados: en el móvil, ajustados al ancho, se
@@ -199,7 +203,8 @@ async function cargarMarcas() {
   const pdf = pdfAbierto();
   if (!pdf || !lista.length) return;
   try {
-    const resp = await fetch(`/api/marcas?${new URLSearchParams({ ...pdf, q })}`);
+    const buscado = `${q} ${equivalentes}`.trim();
+    const resp = await fetch(`/api/marcas?${new URLSearchParams({ ...pdf, q: buscado })}`);
     if (!resp.ok) return;
     marcasOcr = await resp.json();
   } catch {
@@ -312,6 +317,7 @@ function urlBuscador() {
   const p = new URLSearchParams();
   if (q) p.set("q", q);
   if (maquina) p.set("m", maquina);
+  if (tipo) p.set("t", tipo);
   const s = p.toString();
   return s ? `/?${s}` : "/";
 }

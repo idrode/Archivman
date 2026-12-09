@@ -45,7 +45,8 @@ archivman index --sin-ocr          # sin OCR (rápido)
 archivman search prensa 15         # sin comillas
 archivman search -KM3              # las referencias no son opciones
 archivman search --limit 30 X1:15  # las opciones van ANTES de la consulta
-archivman search -m prensa15 11M0  # solo en una máquina (prensa15, prensa-15 o "prensa 15")
+archivman search -m prensa15 11M0  # solo en una máquina (prensa15, prensa-15, "prensa 15" o un alias)
+archivman search -t hidraulico bomba  # solo un tipo de plano (eléctrico, hidráulico, neumático, manual)
 archivman --data otra/ruta index   # otra carpeta de datos
 archivman serve --port 8080        # servidor web en 127.0.0.1
 ```
@@ -59,13 +60,73 @@ que ya sea un índice.
 
 ### Cómo se busca
 
-- Un resultado es una página: máquina (carpeta), archivo, página y fragmento.
+- Un resultado es una página (máquina, archivo, página y fragmento) o una
+  nota de la ficha de la máquina.
 - Sin distinguir mayúsculas ni acentos: `electrovalvula` = `Electroválvula`.
 - Todas las palabras deben aparecer (en el texto o en el nombre de la carpeta);
   las páginas donde aparecen juntas y en orden salen antes.
 - Nada se interpreta como sintaxis: `-KM3`, `X1:15` o `texto:Y12` se buscan tal cual.
 - Con una máquina elegida (`-m` en la terminal, selector en la web) solo salen
-  sus páginas. Da igual escribirla junta, separada o con guion.
+  sus páginas. Da igual escribirla junta, separada, con guion o con un alias
+  de su ficha.
+- Con un tipo elegido (`-t` en la terminal, segundo selector en la web) solo
+  salen los PDFs de ese tipo. Cada resultado lleva su tipo (`[eléctrico]`).
+- Las notas de la ficha (averías conocidas…) salen antes que las páginas si lo
+  buscado está en la propia nota. Salen aunque se haya elegido un tipo.
+- Sinónimos: `bomba` encuentra también `pump` y `pompe`. En el lector se
+  resalta lo que se encontró de verdad (`pump`). Nunca en referencias.
+- Erratas: si una palabra no sale en ningún plano, se busca la más parecida y
+  se avisa: «Sin «cilimdro»; resultados para «cilindro»». Solo palabras de
+  letras de 5 o más: 1 letra mal con 5 a 7 letras, 2 con 8 o más. Nunca en
+  referencias (`KM33` no se convierte en `KM3`).
+
+### Tipo de cada PDF
+
+`index` pone a cada PDF un tipo (eléctrico, hidráulico, neumático o manual)
+y el informe dice cuál y por qué:
+
+1. Lo que diga la ficha: `Tipo hidraulico.pdf: hidráulico`.
+2. Si no, el nombre del archivo (`electrico.pdf`, `Schéma hydraulique.pdf`).
+3. Si no, el contenido: frases como «esquema eléctrico» o «schéma hydraulique»
+   y palabras típicas (contactor, bomba, vérin…).
+
+Si nada lo deja claro (por ejemplo, un PDF que mezcla hojas eléctricas e
+hidráulicas), se queda sin tipo: sale cuando no hay tipo elegido. Si el tipo
+está mal, se corrige en la ficha y se vuelve a indexar.
+
+### Ficha de la máquina (`ficha.md`)
+
+Opcional, en la carpeta de la máquina:
+
+```markdown
+# Prensa 15
+Alias: prensa quince, P15, presse 15
+Tipo planos-2019.pdf: hidráulico
+
+## Averías conocidas
+- No baja el cilindro: revisar electroválvula Y12 y bobina de -KM3.
+- Salta el guardamotor -Q2 en arranque: comprobar consumo del motor -M1.
+  (las líneas con sangría siguen el punto anterior)
+```
+
+- `Alias:` (separados por comas): la máquina se encuentra y se elige también
+  por esos nombres; salen junto a la carpeta en el selector de la web.
+- `Tipo <archivo>: <tipo>`: el tipo de ese PDF (vale `eléctrico`,
+  `électrique`, `hidraulico`, `manual`…). Si no se entiende o el PDF no
+  existe, el informe de `index` lo avisa.
+- Cada punto de lista (`-`, `*` o `+`) es un resultado propio, con el título
+  de su sección. Al tocarlo se abre la ficha entera (`/ficha/<máquina>`) con
+  esa nota marcada.
+- Tras cambiar la ficha hay que volver a ejecutar `archivman index`.
+
+### Sinónimos
+
+Están en [`config/sinonimos.txt`](config/sinonimos.txt): un grupo por línea,
+separado por comas (`bomba, pompe, pump`). Para cambiarlos, cópialo a
+`~/.config/archivman/sinonimos.txt` y edítalo. Se aplican al buscar, así que
+no hace falta volver a indexar; basta con reiniciar el servidor
+(`systemctl --user restart archivman`). Solo palabras sueltas de letras: una
+línea con cifras o símbolos da error al arrancar.
 
 ### PDFs escaneados (OCR)
 
@@ -118,8 +179,10 @@ El informe de `index` dice cuántas hojas tienen título y cuántas son listas.
 
 - `/`: caja de búsqueda grande, busca mientras escribes; la consulta queda en
   la URL, así que "atrás" vuelve a los resultados.
-- Debajo, el selector de máquina: se recuerda en el móvil hasta que lo cambies
-  a «Todas las máquinas».
+- Debajo, el selector de máquina (se recuerda en el móvil hasta que lo cambies
+  a «Todas las máquinas») y el de tipo de plano (solo para esa búsqueda).
+- Las notas de la ficha salen arriba, con una raya azul a la izquierda; al
+  tocarlas se abre la ficha entera.
 - Al tocar un resultado se abre PDF.js (local, sin CDN) en esa página, ajustado
   al ancho, con lo buscado resaltado (palabra completa: `X1:15` no marca `X1:150`).
 - Barra fija abajo: **← Buscar** vuelve a los resultados; **◀ / ▶** van a la
@@ -156,8 +219,9 @@ marcha enseguida con el índice que haya y se regenera el índice detrás
 
 - `serve` escucha solo en `127.0.0.1`. Para verlo desde el móvil:
   `sudo tailscale serve --bg 8080`. **Nunca** `tailscale funnel` ni `0.0.0.0`.
-- Solo se sirven PDFs que, resueltos de verdad (sin `..` ni enlaces
-  simbólicos), están dentro de la carpeta de datos.
+- Solo se sirven PDFs y `ficha.md` que, resueltos de verdad (sin `..` ni
+  enlaces simbólicos), están dentro de la carpeta de datos. La ficha se
+  enseña siempre como texto, nunca como HTML.
 - Solo se aceptan peticiones con Host local o de la tailnet (`*.ts.net`).
 
 ## Desarrollo

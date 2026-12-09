@@ -24,8 +24,10 @@ use serde::{Deserialize, Serialize};
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 
+use crate::ficha::{self, Bloque, Ficha};
 use crate::ocr::{self, Ocr};
-use crate::search::{self, Resultado};
+use crate::search::{self, Correccion, Maquina, Resultado};
+use crate::sinonimos::Sinonimos;
 use crate::tokens;
 
 /// Solo se escucha en local; se expone con `tailscale serve`, nunca con `funnel`.
@@ -49,24 +51,34 @@ pub struct Estado {
     /// Para leer de la caché de OCR dónde están las palabras (marcas en
     /// páginas escaneadas). None si no hay tesseract.
     ocr: Option<Arc<Ocr>>,
+    sinonimos: Arc<Sinonimos>,
 }
 
 impl Estado {
-    /// Con la caché de OCR por defecto, si tesseract está instalado.
+    /// Con la caché de OCR por defecto, si tesseract está instalado, y los
+    /// sinónimos del usuario o los de por defecto.
     pub fn new(datos: &Path, indice: &Path) -> Result<Self> {
         let datos = datos
             .canonicalize()
             .with_context(|| format!("no existe la carpeta de datos {}", datos.display()))?;
+        let (sinonimos, _) = Sinonimos::cargar()?;
         Ok(Self {
             datos: Arc::new(datos),
             indice: Arc::new(indice.to_path_buf()),
             ocr: Ocr::nuevo(&ocr::cache_por_defecto()).ok().map(Arc::new),
+            sinonimos: Arc::new(sinonimos),
         })
     }
 
     /// Cambia el OCR con el que se leen las marcas (otra caché, o ninguno).
     pub fn con_ocr(mut self, ocr: Option<Ocr>) -> Self {
         self.ocr = ocr.map(Arc::new);
+        self
+    }
+
+    /// Cambia los sinónimos.
+    pub fn con_sinonimos(mut self, sinonimos: Sinonimos) -> Self {
+        self.sinonimos = Arc::new(sinonimos);
         self
     }
 }
@@ -77,6 +89,8 @@ pub fn router(estado: Estado) -> Router {
         .route("/api/buscar", get(api_buscar))
         .route("/api/maquinas", get(api_maquinas))
         .route("/api/marcas", get(api_marcas))
+        .route("/api/ficha", get(api_ficha))
+        .route("/ficha/{maquina}", get(pagina_ficha))
         .route("/pdf/{maquina}/{*archivo}", get(pdf))
         .route("/static/{*ruta}", get(estatico))
         .route("/vendor/{*ruta}", get(vendor))
@@ -215,24 +229,49 @@ struct ParamsBuscar {
     #[serde(default)]
     q: String,
     limite: Option<usize>,
-    /// Solo esta máquina (carpeta); vacío o ausente: todas.
+    /// Solo esta máquina (carpeta o alias); vacío o ausente: todas.
     #[serde(default)]
     maquina: String,
+    /// Solo PDFs de este tipo (`electrico`...); vacío o ausente: todos.
+    #[serde(default)]
+    tipo: String,
+}
+
+#[derive(Serialize)]
+struct TipoWeb {
+    clave: &'static str,
+    nombre: &'static str,
 }
 
 #[derive(Serialize)]
 struct RespuestaMaquinas {
-    maquinas: Vec<String>,
+    maquinas: Vec<Maquina>,
+    /// Tipos de PDF que hay en el índice.
+    tipos: Vec<TipoWeb>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
 }
 
-/// Lista de máquinas del índice, para el selector de la página.
+/// Máquinas (con sus alias) y tipos del índice, para los selectores.
 async fn api_maquinas(State(estado): State<Estado>) -> Response {
     let indice = estado.indice.clone();
-    match tokio::task::spawn_blocking(move || search::maquinas(&indice)).await {
-        Ok(Ok(maquinas)) => Json(RespuestaMaquinas {
+    let res = tokio::task::spawn_blocking(move || {
+        Ok::<_, anyhow::Error>((
+            search::maquinas_con_alias(&indice)?,
+            search::tipos(&indice)?,
+        ))
+    })
+    .await;
+    match res {
+        Ok(Ok((maquinas, tipos))) => Json(RespuestaMaquinas {
             maquinas,
+            tipos: tipos
+                .into_iter()
+                .map(|t| TipoWeb {
+                    clave: t.clave(),
+                    nombre: t.nombre(),
+                })
+                .collect(),
             error: None,
         })
         .into_response(),
@@ -240,6 +279,7 @@ async fn api_maquinas(State(estado): State<Estado>) -> Response {
             StatusCode::SERVICE_UNAVAILABLE,
             Json(RespuestaMaquinas {
                 maquinas: vec![],
+                tipos: vec![],
                 error: Some(format!("{e:#}")),
             }),
         )
@@ -251,6 +291,12 @@ async fn api_maquinas(State(estado): State<Estado>) -> Response {
 #[derive(Serialize)]
 struct RespuestaBuscar {
     resultados: Vec<Resultado>,
+    /// Palabras que no salen en ningún plano y lo que se ha buscado en su lugar.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    correcciones: Vec<Correccion>,
+    /// «Sin X; resultados para Y», listo para enseñar.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    aviso: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
 }
@@ -260,16 +306,20 @@ async fn api_buscar(State(estado): State<Estado>, Query(p): Query<ParamsBuscar>)
         .limite
         .unwrap_or(LIMITE_POR_DEFECTO)
         .clamp(1, LIMITE_MAXIMO);
+    let vacia = RespuestaBuscar {
+        resultados: vec![],
+        correcciones: vec![],
+        aviso: None,
+        error: None,
+    };
     if p.q.trim().is_empty() {
-        return Json(RespuestaBuscar {
-            resultados: vec![],
-            error: None,
-        })
-        .into_response();
+        return Json(vacia).into_response();
     }
     let indice = estado.indice.clone();
+    let sinonimos = estado.sinonimos.clone();
     let q = p.q.clone();
     let maquina = p.maquina.trim().to_string();
+    let tipo = p.tipo.trim().to_string();
     let hay_indice = indice.join("meta.json").is_file();
     let res = tokio::task::spawn_blocking(move || {
         let carpeta = if maquina.is_empty() {
@@ -277,12 +327,26 @@ async fn api_buscar(State(estado): State<Estado>, Query(p): Query<ParamsBuscar>)
         } else {
             Some(search::resolver_maquina(&indice, &maquina)?)
         };
-        search::buscar_en(&indice, &q, carpeta.as_deref(), limite)
+        let tipo = if tipo.is_empty() {
+            None
+        } else {
+            Some(search::resolver_tipo(&tipo)?)
+        };
+        let op = search::Opciones {
+            maquina: carpeta.as_deref(),
+            tipo,
+            sinonimos: &sinonimos,
+            erratas: true,
+            limite,
+        };
+        search::buscar_con(&indice, &q, &op)
     })
     .await;
     match res {
-        Ok(Ok(resultados)) => Json(RespuestaBuscar {
-            resultados,
+        Ok(Ok(b)) => Json(RespuestaBuscar {
+            aviso: search::aviso_correcciones(&b.correcciones),
+            resultados: b.resultados,
+            correcciones: b.correcciones,
             error: None,
         })
         .into_response(),
@@ -293,8 +357,8 @@ async fn api_buscar(State(estado): State<Estado>, Query(p): Query<ParamsBuscar>)
                 StatusCode::SERVICE_UNAVAILABLE
             };
             let respuesta = RespuestaBuscar {
-                resultados: vec![],
                 error: Some(format!("{e:#}")),
+                ..vacia
             };
             (estado_http, Json(respuesta)).into_response()
         }
@@ -363,21 +427,68 @@ async fn api_marcas(State(estado): State<Estado>, Query(p): Query<ParamsMarcas>)
     }
 }
 
-/// Ruta segura a un PDF dentro de la carpeta de datos, o None.
-pub fn resolver_pdf(datos: &Path, maquina: &str, archivo: &str) -> Option<PathBuf> {
+/// Ruta segura a un archivo de una máquina dentro de la carpeta de datos, o
+/// None. Ni `..`, ni rutas absolutas, ni ocultos, ni enlaces que salgan.
+fn resolver_en_datos(datos: &Path, maquina: &str, archivo: &str) -> Option<PathBuf> {
     let relativa = Path::new(maquina).join(archivo);
     let partes_ok = relativa.components().all(|c| match c {
         Component::Normal(p) => !p.to_string_lossy().starts_with('.'),
         _ => false,
     });
-    let es_pdf = relativa
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
-    if !partes_ok || !es_pdf || maquina.contains('/') {
+    if !partes_ok || maquina.is_empty() || maquina.contains('/') {
         return None;
     }
     let real = datos.join(&relativa).canonicalize().ok()?;
     (real.starts_with(datos) && real.is_file()).then_some(real)
+}
+
+/// Ruta segura a un PDF dentro de la carpeta de datos, o None.
+pub fn resolver_pdf(datos: &Path, maquina: &str, archivo: &str) -> Option<PathBuf> {
+    let es_pdf = Path::new(archivo)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    if !es_pdf {
+        return None;
+    }
+    resolver_en_datos(datos, maquina, archivo)
+}
+
+/// Ruta segura a la `ficha.md` de una máquina, o None.
+pub fn resolver_ficha(datos: &Path, maquina: &str) -> Option<PathBuf> {
+    resolver_en_datos(datos, maquina, ficha::NOMBRE)
+}
+
+/// Página que enseña la ficha entera (el contenido lo pide ficha.js).
+async fn pagina_ficha() -> Response {
+    embebido("ficha.html")
+}
+
+#[derive(Deserialize)]
+struct ParamsFicha {
+    maquina: String,
+}
+
+#[derive(Serialize)]
+struct RespuestaFicha {
+    maquina: String,
+    bloques: Vec<Bloque>,
+}
+
+/// La ficha de una máquina, en trozos (títulos, alias, notas...).
+async fn api_ficha(State(estado): State<Estado>, Query(p): Query<ParamsFicha>) -> Response {
+    let Some(ruta) = resolver_ficha(&estado.datos, &p.maquina) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let res = tokio::task::spawn_blocking(move || std::fs::read_to_string(ruta)).await;
+    match res {
+        Ok(Ok(texto)) => Json(RespuestaFicha {
+            maquina: p.maquina,
+            bloques: Ficha::leer(&texto).bloques,
+        })
+        .into_response(),
+        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
 }
 
 async fn pdf(

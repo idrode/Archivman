@@ -29,7 +29,7 @@ impl Hojas {
 
     /// La del usuario si existe; si no, la de por defecto.
     pub fn cargar() -> Result<(Self, Option<PathBuf>)> {
-        match ruta_usuario() {
+        match ruta_usuario("hojas.txt") {
             Some(ruta) if ruta.is_file() => {
                 let texto = std::fs::read_to_string(&ruta)
                     .with_context(|| format!("no se pudo leer {}", ruta.display()))?;
@@ -104,11 +104,12 @@ impl Hojas {
     }
 }
 
-fn ruta_usuario() -> Option<PathBuf> {
+/// Archivo de configuración del usuario: `~/.config/archivman/<nombre>`.
+pub(crate) fn ruta_usuario(nombre: &str) -> Option<PathBuf> {
     std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")))
-        .map(|c| c.join("archivman").join("hojas.txt"))
+        .map(|c| c.join("archivman").join(nombre))
 }
 
 /// Cada racha de espacios pasa a ser uno solo.

@@ -1,5 +1,6 @@
 //! Indexado: un documento por página de PDF (máquina, archivo, página,
-//! título de la hoja y texto).
+//! título de la hoja, tipo y texto), uno por nota de cada `ficha.md` y uno
+//! por ficha con los alias de la máquina.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -12,20 +13,30 @@ use tantivy::schema::{
 };
 use tantivy::{Index, TantivyDocument};
 
+use crate::ficha::{self, Ficha};
 use crate::hojas::Hojas;
 use crate::ocr::{self, Ocr};
+use crate::tipos::{self, Tipo};
 use crate::{extract, tokens};
 
 /// Campos del índice.
 pub struct Campos {
-    /// Nombre de la carpeta, troceado para buscarlo (`prensa 15`).
+    /// Qué es el documento: `CLASE_PAGINA`, `CLASE_NOTA` o `CLASE_FICHA`.
+    pub clase: Field,
+    /// Nombre de la carpeta y alias de la ficha, troceados para buscarlos
+    /// (`prensa 15`, `P15`). El primero es siempre la carpeta.
     pub maquina: Field,
     /// Nombre de la carpeta tal cual, para filtrar por máquina.
     pub carpeta: Field,
+    /// Alias de la máquina (solo en el documento de la ficha).
+    pub alias: Field,
     pub archivo: Field,
+    /// Página del PDF, o número de la nota en la ficha.
     pub pagina: Field,
-    /// Título de la hoja según el cajetín (puede faltar).
+    /// Título de la hoja según el cajetín, o sección de la nota (puede faltar).
     pub titulo: Field,
+    /// Clave del tipo del PDF (`electrico`...); falta si no se sabe.
+    pub tipo: Field,
     /// 1 si la hoja es una lista o índice (sale detrás de los esquemas).
     pub lista: Field,
     /// 1 si el texto se ha leído con OCR (página escaneada).
@@ -35,6 +46,12 @@ pub struct Campos {
 
 /// Nombre del campo `lista` (campo rápido, se lee por nombre).
 pub const CAMPO_LISTA: &str = "lista";
+/// Una página de un PDF.
+pub const CLASE_PAGINA: &str = "pagina";
+/// Un punto de la lista de averías o notas de una ficha.
+pub const CLASE_NOTA: &str = "nota";
+/// La ficha de una máquina (alias); no sale en las búsquedas.
+pub const CLASE_FICHA: &str = "ficha";
 
 pub fn esquema() -> (Schema, Campos) {
     let mut s = Schema::builder();
@@ -48,11 +65,14 @@ pub fn esquema() -> (Schema, Campos) {
             .set_stored()
     };
     let campos = Campos {
+        clase: s.add_text_field("clase", STRING | STORED),
         maquina: s.add_text_field("maquina", con_tokenizador(tokens::MAQUINA)),
-        carpeta: s.add_text_field("carpeta", STRING),
+        carpeta: s.add_text_field("carpeta", STRING | STORED),
+        alias: s.add_text_field("alias", STORED),
         archivo: s.add_text_field("archivo", STRING | STORED),
         pagina: s.add_u64_field("pagina", INDEXED | STORED),
         titulo: s.add_text_field("titulo", con_tokenizador(tokens::TEXTO)),
+        tipo: s.add_text_field("tipo", STRING | STORED),
         lista: s.add_u64_field(CAMPO_LISTA, FAST),
         ocr: s.add_u64_field("ocr", STORED),
         texto: s.add_text_field("texto", con_tokenizador(tokens::TEXTO)),
@@ -68,10 +88,32 @@ pub struct Pagina {
     pub pagina: u64,
 }
 
+/// Tipo que se le ha puesto a un PDF y por qué.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TipoPdf {
+    pub maquina: String,
+    pub archivo: String,
+    pub tipo: Option<Tipo>,
+    /// `ficha`, `nombre`, `contenido: «esquema electrico» ×3...` o por qué no.
+    pub motivo: String,
+}
+
+/// Ficha leída de una máquina.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FichaLeida {
+    pub maquina: String,
+    pub alias: usize,
+    pub notas: usize,
+}
+
 #[derive(Debug, Default)]
 pub struct Informe {
     pub pdfs: usize,
     pub paginas: usize,
+    pub tipos: Vec<TipoPdf>,
+    pub fichas: Vec<FichaLeida>,
+    /// Cosas de las fichas que no se han entendido.
+    pub avisos: Vec<String>,
     /// Páginas con título de hoja sacado del cajetín.
     pub con_titulo: usize,
     /// De ellas, las que son listas o índices.
@@ -146,81 +188,203 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
     let mut escritor = indice.writer::<TantivyDocument>(100_000_000)?;
 
     let mut informe = Informe::default();
-    for (maquina, pdf) in buscar_pdfs(datos)? {
-        let archivo = ruta_relativa(&datos.join(&maquina), &pdf);
-        let paginas = match extract::paginas(&pdf) {
-            Ok(p) => p,
+    for (maquina, carpeta, pdfs) in buscar_maquinas(datos)? {
+        let ficha = match Ficha::cargar(&carpeta) {
+            Ok(f) => f,
             Err(e) => {
-                tracing::warn!("{}: {e:#}", pdf.display());
-                informe.errores.push((pdf, format!("{e:#}")));
-                continue;
+                tracing::warn!("{e:#}");
+                informe
+                    .errores
+                    .push((carpeta.join(ficha::NOMBRE), format!("{e:#}")));
+                None
             }
         };
-        informe.pdfs += 1;
-        let escaneadas: Vec<u64> = paginas
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| extract::sin_texto(t))
-            .map(|(i, _)| i as u64 + 1)
-            .collect();
-        let mut leidas = std::collections::HashMap::new();
-        if let (Some(ocr), false) = (ocr, escaneadas.is_empty()) {
-            eprintln!(
-                "OCR: {maquina}/{archivo}, {} páginas escaneadas…",
-                escaneadas.len()
-            );
-            for (numero, res) in leer_escaneadas(ocr, &pdf, &escaneadas) {
-                match res {
-                    Ok(t) if !extract::sin_texto(&t) => {
-                        leidas.insert(numero, t);
-                    }
-                    Ok(_) => {}
-                    Err(e) => {
-                        tracing::warn!("OCR {} pág. {numero}: {e:#}", pdf.display());
-                        informe
-                            .errores
-                            .push((pdf.clone(), format!("OCR pág. {numero}: {e:#}")));
-                    }
+        let alias = ficha.as_ref().map_or(&[][..], |f| f.alias.as_slice());
+        let nombres_maquina =
+            || std::iter::once(maquina.as_str()).chain(alias.iter().map(String::as_str));
+        if let Some(f) = &ficha {
+            indexar_ficha(&escritor, &c, &maquina, f)?;
+            informe.fichas.push(FichaLeida {
+                maquina: maquina.clone(),
+                alias: f.alias.len(),
+                notas: f.notas.len(),
+            });
+            for (archivo, _) in &f.tipos {
+                let existe = pdfs
+                    .iter()
+                    .any(|p| ficha::mismo_archivo(archivo, &ruta_relativa(&carpeta, p)));
+                if !existe {
+                    informe.avisos.push(format!(
+                        "{maquina}/{}: «Tipo {archivo}»: no hay ningún PDF con ese nombre",
+                        ficha::NOMBRE
+                    ));
                 }
             }
         }
-        for (i, extraido) in paginas.iter().enumerate() {
-            let numero = i as u64 + 1;
-            let pagina = || Pagina {
-                maquina: maquina.clone(),
-                archivo: archivo.clone(),
-                pagina: numero,
+        for pdf in pdfs {
+            let archivo = ruta_relativa(&carpeta, &pdf);
+            let paginas = match extract::paginas(&pdf) {
+                Ok(p) => p,
+                Err(e) => {
+                    tracing::warn!("{}: {e:#}", pdf.display());
+                    informe.errores.push((pdf, format!("{e:#}")));
+                    continue;
+                }
             };
-            let por_ocr = leidas.get(&numero);
-            let texto = por_ocr.unwrap_or(extraido);
-            if por_ocr.is_some() {
-                informe.ocr.push(pagina());
-            } else if extract::sin_texto(texto) {
-                informe.sin_texto.push(pagina());
+            informe.pdfs += 1;
+            let escaneadas: Vec<u64> = paginas
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| extract::sin_texto(t))
+                .map(|(i, _)| i as u64 + 1)
+                .collect();
+            let mut leidas = std::collections::HashMap::new();
+            if let (Some(ocr), false) = (ocr, escaneadas.is_empty()) {
+                eprintln!(
+                    "OCR: {maquina}/{archivo}, {} páginas escaneadas…",
+                    escaneadas.len()
+                );
+                for (numero, res) in leer_escaneadas(ocr, &pdf, &escaneadas) {
+                    match res {
+                        Ok(t) if !extract::sin_texto(&t) => {
+                            leidas.insert(numero, t);
+                        }
+                        Ok(_) => {}
+                        Err(e) => {
+                            tracing::warn!("OCR {} pág. {numero}: {e:#}", pdf.display());
+                            informe
+                                .errores
+                                .push((pdf.clone(), format!("OCR pág. {numero}: {e:#}")));
+                        }
+                    }
+                }
             }
-            let mut doc = TantivyDocument::default();
-            doc.add_text(c.maquina, &maquina);
-            doc.add_text(c.carpeta, &maquina);
-            doc.add_text(c.archivo, &archivo);
-            doc.add_u64(c.pagina, numero);
-            let titulo = hojas.titulo(texto);
-            let es_lista = titulo.as_deref().is_some_and(|t| hojas.es_lista(t));
-            if let Some(t) = &titulo {
-                doc.add_text(c.titulo, t);
-                informe.con_titulo += 1;
+            let textos: Vec<&str> = paginas
+                .iter()
+                .enumerate()
+                .map(|(i, p)| leidas.get(&(i as u64 + 1)).unwrap_or(p).as_str())
+                .collect();
+            let tipo = decidir_tipo(&maquina, &archivo, ficha.as_ref(), &textos, &mut informe);
+            for (i, texto) in textos.iter().copied().enumerate() {
+                let numero = i as u64 + 1;
+                let pagina = || Pagina {
+                    maquina: maquina.clone(),
+                    archivo: archivo.clone(),
+                    pagina: numero,
+                };
+                let por_ocr = leidas.get(&numero);
+                if por_ocr.is_some() {
+                    informe.ocr.push(pagina());
+                } else if extract::sin_texto(texto) {
+                    informe.sin_texto.push(pagina());
+                }
+                let mut doc = TantivyDocument::default();
+                doc.add_text(c.clase, CLASE_PAGINA);
+                for nombre in nombres_maquina() {
+                    doc.add_text(c.maquina, nombre);
+                }
+                doc.add_text(c.carpeta, &maquina);
+                doc.add_text(c.archivo, &archivo);
+                doc.add_u64(c.pagina, numero);
+                if let Some(t) = tipo {
+                    doc.add_text(c.tipo, t.clave());
+                }
+                let titulo = hojas.titulo(texto);
+                let es_lista = titulo.as_deref().is_some_and(|t| hojas.es_lista(t));
+                if let Some(t) = &titulo {
+                    doc.add_text(c.titulo, t);
+                    informe.con_titulo += 1;
+                }
+                informe.listas += usize::from(es_lista);
+                doc.add_u64(c.lista, u64::from(es_lista));
+                doc.add_u64(c.ocr, u64::from(por_ocr.is_some()));
+                doc.add_text(c.texto, texto);
+                escritor.add_document(doc)?;
+                informe.paginas += 1;
             }
-            informe.listas += usize::from(es_lista);
-            doc.add_u64(c.lista, u64::from(es_lista));
-            doc.add_u64(c.ocr, u64::from(por_ocr.is_some()));
-            doc.add_text(c.texto, texto);
-            escritor.add_document(doc)?;
-            informe.paginas += 1;
+            tracing::info!("{maquina}/{archivo}: {} páginas", paginas.len());
         }
-        tracing::info!("{maquina}/{archivo}: {} páginas", paginas.len());
     }
     escritor.commit()?;
     escritor.wait_merging_threads()?;
     Ok(informe)
+}
+
+/// Tipo de un PDF: el de la ficha, si no el del nombre y si no el del
+/// contenido. Lo apunta en el informe con el motivo.
+fn decidir_tipo(
+    maquina: &str,
+    archivo: &str,
+    ficha: Option<&Ficha>,
+    paginas: &[&str],
+    informe: &mut Informe,
+) -> Option<Tipo> {
+    let mut apuntar = |tipo: Option<Tipo>, motivo: String| {
+        informe.tipos.push(TipoPdf {
+            maquina: maquina.to_string(),
+            archivo: archivo.to_string(),
+            tipo,
+            motivo,
+        });
+        tipo
+    };
+    if let Some(escrito) = ficha.and_then(|f| f.tipo_de(archivo)) {
+        match Tipo::interpretar(escrito) {
+            Some(t) => return apuntar(Some(t), "ficha".into()),
+            None => informe.avisos.push(format!(
+                "{maquina}/{}: tipo «{escrito}» para {archivo} no se entiende \
+                 (eléctrico, hidráulico, neumático o manual)",
+                ficha::NOMBRE
+            )),
+        }
+    }
+    if let Some(t) = tipos::por_nombre(archivo) {
+        return apuntar(Some(t), "nombre".into());
+    }
+    if paginas.iter().all(|p| extract::sin_texto(p)) {
+        return apuntar(None, "sin texto".into());
+    }
+    match tipos::por_contenido(paginas.iter().copied()) {
+        Some((t, porque)) => apuntar(Some(t), format!("contenido: {porque}")),
+        None => apuntar(None, "el contenido no lo deja claro".into()),
+    }
+}
+
+/// Un documento por nota de la ficha y otro con los alias de la máquina.
+fn indexar_ficha(
+    escritor: &tantivy::IndexWriter,
+    c: &Campos,
+    maquina: &str,
+    f: &Ficha,
+) -> Result<()> {
+    let base = |clase| {
+        let mut doc = TantivyDocument::default();
+        doc.add_text(c.clase, clase);
+        doc.add_text(c.maquina, maquina);
+        for a in &f.alias {
+            doc.add_text(c.maquina, a);
+        }
+        doc.add_text(c.carpeta, maquina);
+        doc.add_text(c.archivo, ficha::NOMBRE);
+        doc
+    };
+    let mut doc = base(CLASE_FICHA);
+    for a in &f.alias {
+        doc.add_text(c.alias, a);
+    }
+    escritor.add_document(doc)?;
+    for nota in &f.notas {
+        let mut doc = base(CLASE_NOTA);
+        doc.add_u64(c.pagina, nota.n);
+        if let Some(s) = &nota.seccion {
+            doc.add_text(c.titulo, s);
+        }
+        doc.add_u64(c.lista, 0);
+        doc.add_u64(c.ocr, 0);
+        doc.add_text(c.texto, &nota.texto);
+        escritor.add_document(doc)?;
+    }
+    Ok(())
 }
 
 /// Una línea por archivo con sus páginas en tramos:
@@ -313,8 +477,9 @@ fn preparar_carpeta(dir: &Path) -> Result<()> {
     fs::create_dir_all(dir).with_context(|| format!("no se pudo crear {}", dir.display()))
 }
 
-/// (máquina, ruta del PDF), ordenados. Máquina = subcarpeta directa de `datos`.
-fn buscar_pdfs(datos: &Path) -> Result<Vec<(String, PathBuf)>> {
+/// (máquina, su carpeta, sus PDFs), ordenados. Máquina = subcarpeta directa
+/// de `datos`.
+fn buscar_maquinas(datos: &Path) -> Result<Vec<(String, PathBuf, Vec<PathBuf>)>> {
     let mut salida = Vec::new();
     for entrada in leer_ordenado(datos)? {
         let nombre = entrada
@@ -327,7 +492,7 @@ fn buscar_pdfs(datos: &Path) -> Result<Vec<(String, PathBuf)>> {
         }
         let mut pdfs = Vec::new();
         recoger_pdfs(&entrada, &mut pdfs)?;
-        salida.extend(pdfs.into_iter().map(|p| (nombre.clone(), p)));
+        salida.push((nombre, entrada, pdfs));
     }
     Ok(salida)
 }
@@ -402,6 +567,28 @@ pub fn ejecutar(datos: &Path, dir_indice: &Path, con_ocr: bool) -> Result<()> {
             .display()
             .to_string())
     );
+    println!("\nTipo de cada PDF (se cambia en la ficha: «Tipo <archivo>: hidráulico»):");
+    for t in &informe.tipos {
+        println!(
+            "  {}  {}  {}  ({})",
+            t.maquina,
+            t.archivo,
+            t.tipo.map_or("sin tipo", Tipo::nombre),
+            t.motivo
+        );
+    }
+    if !informe.fichas.is_empty() {
+        println!("\nFichas:");
+        for f in &informe.fichas {
+            println!("  {}  {} alias, {} notas", f.maquina, f.alias, f.notas);
+        }
+    }
+    if !informe.avisos.is_empty() {
+        println!("\nAvisos de las fichas ({}):", informe.avisos.len());
+        for a in &informe.avisos {
+            println!("  {a}");
+        }
+    }
     if let Some(o) = &ocr {
         println!(
             "\nPáginas escaneadas leídas con OCR ({}, idiomas {}; caché en {}):",

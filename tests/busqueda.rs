@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use archivman::index::{self, Informe, Pagina};
-use archivman::search::{self, Resultado};
+use archivman::search::{self, Busqueda, Opciones, Resultado};
+use archivman::sinonimos::Sinonimos;
+use archivman::tipos::Tipo;
 
 type Clave = (String, String, u64);
 
@@ -73,8 +75,11 @@ fn clave(r: &Resultado) -> Clave {
     (r.maquina.clone(), r.archivo.clone(), r.pagina)
 }
 
+/// Solo páginas de PDF (sin las notas de las fichas), sin sinónimos ni erratas.
 fn buscar(consulta: &str) -> Vec<Resultado> {
-    search::buscar(&fijo().indice, consulta, 10_000).unwrap()
+    let mut r = search::buscar(&fijo().indice, consulta, 10_000).unwrap();
+    r.retain(|r| !r.nota);
+    r
 }
 
 fn paginas(consulta: &str) -> BTreeSet<Clave> {
@@ -279,7 +284,9 @@ fn nombre_de_maquina_junto_o_separado() {
 
 fn en(maquina: &str, consulta: &str) -> Vec<Resultado> {
     let carpeta = search::resolver_maquina(&fijo().indice, maquina).unwrap();
-    search::buscar_en(&fijo().indice, consulta, Some(&carpeta), 10_000).unwrap()
+    let mut r = search::buscar_en(&fijo().indice, consulta, Some(&carpeta), 10_000).unwrap();
+    r.retain(|r| !r.nota);
+    r
 }
 
 #[test]
@@ -441,4 +448,303 @@ fn indice_inexistente_da_error_claro() {
     let tmp = tempfile::tempdir().unwrap();
     let e = search::buscar(&tmp.path().join("nada"), "KM3", 10).unwrap_err();
     assert!(format!("{e:#}").contains("archivman index"));
+}
+
+// --- Tipo de cada PDF --------------------------------------------------------
+
+fn tipo_de(maquina: &str, archivo: &str) -> (Option<Tipo>, String) {
+    let t = fijo()
+        .informe
+        .tipos
+        .iter()
+        .find(|t| t.maquina == maquina && t.archivo == archivo)
+        .unwrap_or_else(|| panic!("sin tipo apuntado para {maquina}/{archivo}"));
+    (t.tipo, t.motivo.clone())
+}
+
+/// Ficha, luego nombre, luego contenido; el informe dice por qué.
+#[test]
+fn tipo_por_ficha_nombre_o_contenido() {
+    assert_eq!(fijo().informe.tipos.len(), 7);
+    let e = Some(Tipo::Electrico);
+    assert_eq!(tipo_de("prensa-15", "electrico.pdf"), (e, "nombre".into()));
+    assert_eq!(
+        tipo_de("prensa-15", "hidraulico.pdf"),
+        (Some(Tipo::Hidraulico), "nombre".into())
+    );
+    assert_eq!(tipo_de("prensa-5", "electrico.pdf"), (e, "nombre".into()));
+    // La ficha de presse-07 dice «Tipo schema.pdf: électrique»
+    assert_eq!(tipo_de("presse-07", "schema.pdf"), (e, "ficha".into()));
+    // nave-norte mezcla hojas eléctricas e hidráulicas en un solo PDF
+    assert_eq!(
+        tipo_de("nave-norte", "esquemas-nave.pdf"),
+        (None, "el contenido no lo deja claro".into())
+    );
+    let (t, motivo) = tipo_de("plegadora12", "esquema.pdf");
+    assert_eq!(t, e, "{motivo}");
+    assert!(motivo.starts_with("contenido"), "{motivo}");
+    assert_eq!(
+        tipo_de("escaneos", "fotocopia.pdf"),
+        (None, "sin texto".into())
+    );
+    assert!(
+        fijo().informe.avisos.is_empty(),
+        "{:?}",
+        fijo().informe.avisos
+    );
+}
+
+fn con(consulta: &str, op: Opciones) -> Busqueda {
+    search::buscar_con(&fijo().indice, consulta, &op).unwrap()
+}
+
+fn opciones(sinonimos: &Sinonimos) -> Opciones<'_> {
+    Opciones {
+        maquina: None,
+        tipo: None,
+        sinonimos,
+        erratas: false,
+        limite: 10_000,
+    }
+}
+
+#[test]
+fn filtro_por_tipo() {
+    let ninguno = Sinonimos::ninguno();
+    let hidraulico = con(
+        "Y12",
+        Opciones {
+            tipo: Some(Tipo::Hidraulico),
+            ..opciones(&ninguno)
+        },
+    );
+    let paginas: BTreeSet<Clave> = hidraulico
+        .resultados
+        .iter()
+        .filter(|r| !r.nota)
+        .map(clave)
+        .collect();
+    assert_eq!(
+        paginas,
+        BTreeSet::from([("prensa-15".into(), "hidraulico.pdf".into(), 2)])
+    );
+    assert!(
+        hidraulico
+            .resultados
+            .iter()
+            .all(|r| r.nota || r.tipo == Some("hidráulico"))
+    );
+    // Eléctrico: todas menos la hidráulica y las de nave-norte (sin tipo)
+    let electrico = con(
+        "Y12",
+        Opciones {
+            tipo: Some(Tipo::Electrico),
+            ..opciones(&ninguno)
+        },
+    );
+    let paginas: BTreeSet<Clave> = electrico
+        .resultados
+        .iter()
+        .filter(|r| !r.nota)
+        .map(clave)
+        .collect();
+    let mut todas = esperado("Y12").clone();
+    todas.retain(|c| c.0 != "nave-norte");
+    todas.remove(&("prensa-15".into(), "hidraulico.pdf".into(), 2));
+    assert_eq!(paginas.len(), 2);
+    assert_eq!(paginas, todas);
+    // Etiqueta en el resultado; sin tipo, nada
+    let r = en("prensa 15", "Y12");
+    let tipos: BTreeSet<_> = r.iter().map(|r| (r.archivo.as_str(), r.tipo)).collect();
+    assert_eq!(
+        tipos,
+        BTreeSet::from([
+            ("electrico.pdf", Some("eléctrico")),
+            ("hidraulico.pdf", Some("hidráulico"))
+        ])
+    );
+    assert_eq!(buscar("KA97")[0].tipo, None);
+    assert_eq!(
+        search::tipos(&fijo().indice).unwrap(),
+        [Tipo::Electrico, Tipo::Hidraulico]
+    );
+    assert_eq!(
+        search::resolver_tipo("hydraulique").unwrap(),
+        Tipo::Hidraulico
+    );
+    assert!(search::resolver_tipo("plano").is_err());
+}
+
+// --- Fichas ------------------------------------------------------------------
+
+#[test]
+fn ficha_alias_para_elegir_y_buscar_la_maquina() {
+    let ix = &fijo().indice;
+    for (escrita, carpeta) in [
+        ("P15", "prensa-15"),
+        ("prensa quince", "prensa-15"),
+        ("presse sept", "presse-07"),
+    ] {
+        assert_eq!(search::resolver_maquina(ix, escrita).unwrap(), carpeta);
+    }
+    let maquinas = search::maquinas_con_alias(ix).unwrap();
+    let p15 = maquinas.iter().find(|m| m.carpeta == "prensa-15").unwrap();
+    assert_eq!(p15.alias, ["prensa quince", "P15", "presse 15"]);
+    assert!(
+        maquinas
+            .iter()
+            .find(|m| m.carpeta == "prensa-5")
+            .unwrap()
+            .alias
+            .is_empty()
+    );
+    // Buscar por el alias encuentra las páginas de la máquina
+    let por_alias = paginas("P15");
+    assert_eq!(por_alias.len(), 5, "{por_alias:?}");
+    assert!(por_alias.iter().all(|c| c.0 == "prensa-15"));
+    assert!(paginas("prensa quince").iter().all(|c| c.0 == "prensa-15"));
+}
+
+/// Cada punto de la lista de averías es un resultado, y va antes que las
+/// páginas si lo buscado está en él.
+#[test]
+fn notas_de_la_ficha_primero() {
+    let r = search::buscar(&fijo().indice, "KM3", 10_000).unwrap();
+    assert!(r[0].nota, "{:?}", r[0]);
+    assert_eq!(
+        (r[0].maquina.as_str(), r[0].archivo.as_str(), r[0].pagina),
+        ("prensa-15", "ficha.md", 1)
+    );
+    assert_eq!(r[0].titulo.as_deref(), Some("Averías conocidas"));
+    assert!(
+        r[0].fragmento
+            .iter()
+            .any(|t| t.resaltado && t.texto == "-KM3")
+    );
+    assert!(r[1..].iter().all(|r| !r.nota));
+    // Y12 sale en las dos fichas
+    let notas: BTreeSet<_> = search::buscar(&fijo().indice, "Y12", 10_000)
+        .unwrap()
+        .into_iter()
+        .take_while(|r| r.nota)
+        .map(|r| r.maquina)
+        .collect();
+    assert_eq!(
+        notas,
+        BTreeSet::from(["prensa-15".into(), "presse-07".into()])
+    );
+    // Solo por el nombre de la máquina, la nota no sale
+    let r = search::buscar(&fijo().indice, "prensa 15", 10_000).unwrap();
+    assert!(r.iter().all(|r| !r.nota));
+    // Con máquina elegida, solo sus notas
+    let r = search::buscar_en(&fijo().indice, "Y12", Some("presse-07"), 10_000).unwrap();
+    assert!(r[0].nota && r[0].maquina == "presse-07");
+    assert!(r.iter().all(|r| r.maquina == "presse-07"));
+    assert_eq!(fijo().informe.fichas.len(), 2);
+}
+
+#[test]
+fn ficha_con_tipo_de_un_pdf_que_no_existe_avisa() {
+    let tmp = tempfile::tempdir().unwrap();
+    let maquina = tmp.path().join("datos/torno-1");
+    std::fs::create_dir_all(&maquina).unwrap();
+    std::fs::copy(
+        fixtures().join("data/prensa-15/hidraulico.pdf"),
+        maquina.join("planos.pdf"),
+    )
+    .unwrap();
+    std::fs::write(
+        maquina.join("ficha.md"),
+        "Tipo planos.pdf: mecánico\nTipo otro.pdf: eléctrico\n",
+    )
+    .unwrap();
+    let informe = index::indexar(&tmp.path().join("datos"), &tmp.path().join("indice")).unwrap();
+    assert_eq!(informe.avisos.len(), 2, "{:?}", informe.avisos);
+    assert!(informe.avisos.iter().any(|a| a.contains("otro.pdf")));
+    assert!(informe.avisos.iter().any(|a| a.contains("mecánico")));
+    // Tipo de la ficha que no se entiende: se decide por el contenido
+    assert_eq!(informe.tipos[0].tipo, Some(Tipo::Hidraulico));
+}
+
+// --- Sinónimos ---------------------------------------------------------------
+
+#[test]
+fn sinonimos_encuentran_la_otra_lengua() {
+    let s = Sinonimos::leer("bomba, pump, pompe\nprensa, presse").unwrap();
+    let b = con(
+        "bomba",
+        Opciones {
+            maquina: Some("plegadora12"),
+            ..opciones(&s)
+        },
+    );
+    let r: Vec<_> = b.resultados.iter().filter(|r| !r.nota).collect();
+    // «pump» está en las hojas 3 y 4 de la plegadora, y en el índice (hoja 1)
+    assert_eq!(
+        r.iter().map(|r| r.pagina).collect::<BTreeSet<_>>(),
+        BTreeSet::from([1, 3, 4])
+    );
+    // Se resalta lo que se encontró de verdad
+    assert!(r.iter().all(|r| r.equivalentes == ["pump"]), "{r:?}");
+    assert!(
+        r[0].fragmento
+            .iter()
+            .any(|t| t.resaltado && t.texto.eq_ignore_ascii_case("pump"))
+    );
+    assert!(b.correcciones.is_empty());
+    // Sin sinónimos, nada
+    assert!(en("plegadora12", "bomba").is_empty());
+    // «prensa» encuentra también la carpeta presse-07
+    let b = con("prensa", opciones(&s));
+    assert!(b.resultados.iter().any(|r| r.maquina == "presse-07"));
+}
+
+#[test]
+fn sinonimos_nunca_en_referencias() {
+    // Aunque estén en el archivo, no se aceptan
+    assert!(Sinonimos::leer("km3, contactor").is_err());
+    // Y las referencias de la consulta no buscan sinónimos
+    let s = Sinonimos::por_defecto();
+    let b = con("Y12", opciones(&s));
+    assert!(b.resultados.iter().all(|r| r.equivalentes.is_empty()));
+}
+
+// --- Erratas -----------------------------------------------------------------
+
+#[test]
+fn erratas_en_palabras_que_no_salen_en_ningun_plano() {
+    let s = Sinonimos::ninguno();
+    let erratas = |q| {
+        con(
+            q,
+            Opciones {
+                erratas: true,
+                ..opciones(&s)
+            },
+        )
+    };
+    // 1 error en 5-7 letras
+    let b = erratas("cilimdro");
+    assert_eq!(b.correcciones.len(), 1);
+    assert_eq!(b.correcciones[0].escrita, "cilimdro");
+    assert_eq!(b.correcciones[0].buscada, "cilindro");
+    assert!(!b.resultados.is_empty());
+    assert!(b.resultados.iter().all(|r| r.equivalentes == ["cilindro"]));
+    // 2 errores en 8 o más
+    let b = erratas("electrovalbla");
+    assert_eq!(b.correcciones[0].buscada, "electrovalvula");
+    let correcta: BTreeSet<Clave> = buscar("electrovalvula").iter().map(clave).collect();
+    let corregida: BTreeSet<Clave> = b.resultados.iter().filter(|r| !r.nota).map(clave).collect();
+    assert_eq!(corregida, correcta);
+    assert_eq!(
+        search::aviso_correcciones(&b.correcciones).unwrap(),
+        "Sin «electrovalbla»; resultados para «electrovalvula»."
+    );
+    // Nunca en referencias, ni palabras cortas, ni palabras que existen
+    for q in ["KM33", "Y13", "X1:16", "pmup", "contactor"] {
+        assert!(erratas(q).correcciones.is_empty(), "{q}");
+    }
+    assert!(erratas("KM33").resultados.is_empty());
+    // Sin erratas activadas, nada
+    assert!(con("cilimdro", opciones(&s)).resultados.is_empty());
 }

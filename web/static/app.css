@@ -50,10 +50,14 @@ body {
   outline: none;
 }
 #q:focus { border-color: var(--acento); }
-#maquina {
-  width: 100%;
-  height: 48px;
+.filtros {
+  display: flex;
+  gap: 8px;
   margin-top: 8px;
+}
+#maquina, #tipo {
+  min-width: 0;
+  height: 48px;
   padding: 0 12px;
   font-size: 18px;
   border: 2px solid var(--borde);
@@ -61,9 +65,17 @@ body {
   background: var(--tarjeta);
   color: var(--texto);
 }
-#maquina:focus { border-color: var(--acento); outline: none; }
-/* Con una máquina elegida, que se note */
-#maquina.elegida { border-color: var(--acento); font-weight: 700; }
+#maquina { flex: 3; }
+#tipo { flex: 2; }
+#maquina:focus, #tipo:focus { border-color: var(--acento); outline: none; }
+/* Con una máquina o un tipo elegido, que se note */
+#maquina.elegida, #tipo.elegida { border-color: var(--acento); font-weight: 700; }
+#aviso {
+  margin: 10px 16px 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+#aviso:empty { display: none; }
 #estado {
   margin: 10px 16px;
   color: var(--suave);
@@ -113,7 +125,21 @@ body {
   color: var(--suave);
   vertical-align: 2px;
 }
-.titulo .ocr:first-child { margin-left: 0; }
+.titulo.sin-texto > span:first-child { margin-left: 0; }
+.etiqueta {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  background: var(--borde);
+  color: var(--texto);
+  vertical-align: 2px;
+}
+/* Notas de la ficha: averías conocidas, avisos */
+.resultado.nota { border-left: 6px solid var(--acento); }
+.nota .pagina { color: var(--acento); }
 .archivo { color: var(--suave); font-size: 14px; overflow-wrap: anywhere; }
 .fragmento {
   margin: 6px 0 0;

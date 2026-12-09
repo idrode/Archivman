@@ -1,0 +1,38 @@
+# Sinónimos para archivman: buscar una palabra encuentra también las demás
+# de su grupo (bomba encuentra pump y pompe).
+#
+# Este es el archivo por defecto (va dentro del programa). Para cambiarlo,
+# cópialo a ~/.config/archivman/sinonimos.txt y edítalo. No hace falta volver
+# a indexar: basta con reiniciar el servidor.
+#
+# Un grupo por línea, separado por comas. Solo palabras sueltas, sin cifras
+# ni símbolos: las referencias (-KM3, Y12, X1:15) nunca tienen sinónimos.
+# Da igual mayúsculas y acentos. Las líneas que empiezan por # no cuentan.
+
+prensa, presse, press
+plegadora, plieuse
+bomba, pompe, pump
+motor, moteur
+cilindro, vérin, cylinder
+válvula, valve
+electroválvula, électrovanne, électrodistributeur
+distribuidor, distributeur
+presostato, pressostat
+presión, pression, pressure
+caudal, débit
+depósito, réservoir, tank
+aceite, huile, oil
+filtro, filtre, filter
+acumulador, accumulateur, accumulator
+contactor, contacteur
+relé, relais, relay
+seccionador, sectionneur
+fusible, fuse
+bobina, bobine, coil
+transformador, transformateur, transformer
+variador, variateur
+autómata, automate, plc
+sensor, capteur, detector, détecteur
+freno, frein, brake
+emergencia, urgence, emergency
+pulsador, bouton

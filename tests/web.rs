@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use archivman::sinonimos::Sinonimos;
 use archivman::{index, web};
 use axum::Router;
 use axum::body::Body;
@@ -28,7 +29,11 @@ fn indice() -> &'static Path {
 }
 
 fn app() -> Router {
-    web::router(web::Estado::new(&datos(), indice()).unwrap())
+    // Sinónimos de por defecto, no los de ~/.config del usuario
+    let estado = web::Estado::new(&datos(), indice())
+        .unwrap()
+        .con_sinonimos(Sinonimos::por_defecto());
+    web::router(estado)
 }
 
 struct Resp {
@@ -128,19 +133,39 @@ async fn api_maquinas_y_filtro() {
     let r = pedir("/api/maquinas").await;
     assert_eq!(r.estado, StatusCode::OK);
     let v = r.json();
+    let carpetas: Vec<&str> = v["maquinas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["carpeta"].as_str().unwrap())
+        .collect();
     assert_eq!(
-        v["maquinas"],
-        serde_json::json!([
+        carpetas,
+        [
             "escaneos",
             "nave-norte",
             "plegadora12",
             "prensa-15",
             "prensa-5",
             "presse-07"
+        ]
+    );
+    // Con los alias de la ficha
+    assert_eq!(
+        v["maquinas"][3]["alias"],
+        serde_json::json!(["prensa quince", "P15", "presse 15"])
+    );
+    assert_eq!(v["maquinas"][0]["alias"], serde_json::json!([]));
+    // Tipos que hay en el índice, para el segundo selector
+    assert_eq!(
+        v["tipos"],
+        serde_json::json!([
+            {"clave": "electrico", "nombre": "eléctrico"},
+            {"clave": "hidraulico", "nombre": "hidráulico"}
         ])
     );
-    // Solo la máquina elegida (nombre exacto o escrito de otra forma)
-    for m in ["prensa-15", "prensa+15", "PRENSA15"] {
+    // Solo la máquina elegida (nombre exacto, escrito de otra forma o alias)
+    for m in ["prensa-15", "prensa+15", "PRENSA15", "P15"] {
         let v = pedir(&format!("/api/buscar?q=KM3&maquina={m}"))
             .await
             .json();
@@ -156,10 +181,113 @@ async fn api_maquinas_y_filtro() {
     let r = pedir("/api/buscar?q=KM3&maquina=torno").await;
     assert_eq!(r.estado, StatusCode::BAD_REQUEST);
     assert!(r.json()["error"].as_str().unwrap().contains("torno"));
-    // Título de hoja en el resultado
+    // Título de hoja y tipo en el resultado
     let v = pedir("/api/buscar?q=KM8").await.json();
     assert_eq!(v["resultados"][0]["titulo"], "Motors");
-    assert!(pedir("/").await.texto().contains("id=\"maquina\""));
+    assert_eq!(v["resultados"][0]["tipo"], "eléctrico");
+    let html = pedir("/").await.texto();
+    assert!(html.contains("id=\"maquina\"") && html.contains("id=\"tipo\""));
+}
+
+#[tokio::test]
+async fn api_filtro_por_tipo() {
+    let v = pedir("/api/buscar?q=Y12&tipo=hidraulico").await.json();
+    let res = v["resultados"].as_array().unwrap();
+    let paginas: Vec<_> = res.iter().filter(|r| r["nota"] == false).collect();
+    assert_eq!(paginas.len(), 1, "{v}");
+    assert_eq!(paginas[0]["archivo"], "hidraulico.pdf");
+    assert_eq!(paginas[0]["tipo"], "hidráulico");
+    // Tipo desconocido: error claro
+    let r = pedir("/api/buscar?q=Y12&tipo=plano").await;
+    assert_eq!(r.estado, StatusCode::BAD_REQUEST);
+    assert!(r.json()["error"].as_str().unwrap().contains("hidráulico"));
+}
+
+#[tokio::test]
+async fn api_notas_sinonimos_y_erratas() {
+    // La nota de la ficha va primero
+    let v = pedir("/api/buscar?q=KM3").await.json();
+    assert_eq!(v["resultados"][0]["nota"], true);
+    assert_eq!(v["resultados"][0]["archivo"], "ficha.md");
+    assert_eq!(v["resultados"][0]["titulo"], "Averías conocidas");
+    // Sinónimos (los de por defecto): bomba encuentra pump y lo dice
+    let v = pedir("/api/buscar?q=bomba&maquina=plegadora12")
+        .await
+        .json();
+    let res = v["resultados"].as_array().unwrap();
+    assert!(!res.is_empty(), "{v}");
+    assert!(
+        res.iter()
+            .all(|r| r["equivalentes"] == serde_json::json!(["pump"])),
+        "{v}"
+    );
+    // Erratas: aviso listo para enseñar
+    let v = pedir("/api/buscar?q=cilimdro").await.json();
+    assert_eq!(v["aviso"], "Sin «cilimdro»; resultados para «cilindro».");
+    assert_eq!(
+        v["correcciones"],
+        serde_json::json!([{"escrita": "cilimdro", "buscada": "cilindro"}])
+    );
+    assert!(!v["resultados"].as_array().unwrap().is_empty());
+    // Sin errata, sin aviso
+    assert!(
+        pedir("/api/buscar?q=cilindro")
+            .await
+            .json()
+            .get("aviso")
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn ficha_entera() {
+    let r = pedir("/ficha/prensa-15").await;
+    assert_eq!(r.estado, StatusCode::OK);
+    assert!(r.texto().contains("/static/ficha.js"));
+    assert_eq!(pedir("/static/ficha.js").await.estado, StatusCode::OK);
+    let v = pedir("/api/ficha?maquina=prensa-15").await.json();
+    assert_eq!(v["maquina"], "prensa-15");
+    let bloques = v["bloques"].as_array().unwrap();
+    assert!(bloques.contains(&serde_json::json!({
+        "clase": "alias", "alias": ["prensa quince", "P15", "presse 15"]
+    })));
+    let notas: Vec<_> = bloques.iter().filter(|b| b["clase"] == "nota").collect();
+    assert_eq!(notas.len(), 2);
+    assert_eq!(notas[0]["n"], 1);
+    // Máquina sin ficha
+    assert_eq!(
+        pedir("/api/ficha?maquina=prensa-5").await.estado,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn ficha_solo_dentro_de_los_datos() {
+    for m in [
+        "..",
+        "..%2F..",
+        "..%2F..%2F..%2Ftests%2Ffixtures%2Fdata%2Fprensa-15",
+        "prensa-15%2F..%2Fpresse-07",
+        "%2Fetc",
+        ".oculta",
+        "",
+    ] {
+        let uri = format!("/api/ficha?maquina={m}");
+        assert_eq!(pedir(&uri).await.estado, StatusCode::NOT_FOUND, "{uri}");
+    }
+    // Un enlace que sale de los datos tampoco
+    let fuera = tempfile::tempdir().unwrap();
+    std::fs::write(fuera.path().join("ficha.md"), "secreto").unwrap();
+    let datos_tmp = tempfile::tempdir().unwrap();
+    std::fs::create_dir(datos_tmp.path().join("maquina")).unwrap();
+    std::os::unix::fs::symlink(
+        fuera.path().join("ficha.md"),
+        datos_tmp.path().join("maquina/ficha.md"),
+    )
+    .unwrap();
+    let app = web::router(web::Estado::new(datos_tmp.path(), indice()).unwrap());
+    let r = pedir_con(app, "/api/ficha?maquina=maquina", &[]).await;
+    assert_eq!(r.estado, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
