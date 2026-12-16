@@ -308,3 +308,11 @@ python3 tests/fixtures/generar.py
 símbolos, referencias cruzadas): `python3 ejemplos/generar.py`.
 
 Antes de cerrar cada fase: `cargo fmt`, `cargo clippy`, `cargo test`.
+
+## Licencia
+
+[GNU Affero General Public License](LICENSE), versión 3 o posterior
+(`AGPL-3.0-or-later`).
+
+PDF.js, en `web/vendor/pdfjs/`, es de Mozilla y va con su propia licencia,
+[Apache 2.0](web/vendor/pdfjs/LICENSE); sus fuentes y módulos llevan la suya al lado.
