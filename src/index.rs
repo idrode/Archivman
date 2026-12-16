@@ -23,18 +23,26 @@ use crate::{extract, tokens};
 
 /// Campos del índice.
 pub struct Campos {
-    /// Qué es el documento: `CLASE_PAGINA`, `CLASE_LECTURA`, `CLASE_NOTA` o
-    /// `CLASE_FICHA`.
+    /// Qué es el documento: `CLASE_PAGINA`, `CLASE_LECTURA`, `CLASE_NOTA`,
+    /// `CLASE_FICHA` o `CLASE_PDF`.
     pub clase: Field,
     /// Nombre de la carpeta y alias de la ficha, troceados para buscarlos
     /// (`prensa 15`, `P15`). El primero es siempre la carpeta.
     pub maquina: Field,
     /// Nombre de la carpeta tal cual, para filtrar por máquina.
     pub carpeta: Field,
+    /// Dónde está: cada carpeta que lo contiene y el propio PDF, con su ruta
+    /// entera (`prensa15`, `prensa15/puller`, `prensa15/puller/electrico.pdf`).
+    /// Para buscar dentro de una carpeta o de un PDF.
+    pub dentro: Field,
+    /// Nombres de las subcarpetas que lo contienen, troceados como `maquina`
+    /// (`puller Y12`). Sin `lectura/`, que no es una parte de la máquina.
+    pub subcarpetas: Field,
     /// Alias de la máquina (solo en el documento de la ficha).
     pub alias: Field,
     pub archivo: Field,
-    /// Página del PDF, o número de la nota en la ficha.
+    /// Página del PDF, número de la nota en la ficha, o cuántas páginas tiene
+    /// (`CLASE_PDF`).
     pub pagina: Field,
     /// Título de la hoja según el cajetín, o sección de la nota (puede faltar).
     pub titulo: Field,
@@ -66,21 +74,83 @@ pub const CLASE_PAGINA: &str = "pagina";
 pub const CLASE_NOTA: &str = "nota";
 /// La ficha de una máquina (alias); no sale en las búsquedas.
 pub const CLASE_FICHA: &str = "ficha";
-/// Una página de un documento de funcionamiento (PDF de `<máquina>/lectura/`):
-/// solo se encuentra por los elementos (`Y12`, `-KM3`), no por palabras.
+/// Un PDF entero, para listar las carpetas sin leer todas sus páginas; no
+/// sale en las búsquedas.
+pub const CLASE_PDF: &str = "pdf";
+/// Una página de un documento de funcionamiento (PDF de una carpeta
+/// `lectura/`): solo se encuentra por los elementos (`Y12`, `-KM3`), no por
+/// palabras, salvo que se busque dentro de esa carpeta o de ese PDF.
 pub const CLASE_LECTURA: &str = "lectura";
-/// Nombres de la subcarpeta de una máquina con los documentos de
-/// funcionamiento (sin distinguir mayúsculas).
+/// Nombres de las subcarpetas con los documentos de funcionamiento (sin
+/// distinguir mayúsculas).
 pub const CARPETAS_LECTURA: [&str; 2] = ["lectura", "lecturas"];
 
+/// Carpetas de la ruta de un archivo (todo menos su nombre).
+pub(crate) fn carpetas_de(archivo: &str) -> impl Iterator<Item = &str> {
+    archivo
+        .rsplit_once('/')
+        .map_or("", |(carpetas, _)| carpetas)
+        .split('/')
+        .filter(|c| !c.is_empty())
+}
+
+pub(crate) fn es_carpeta_lectura(carpeta: &str) -> bool {
+    CARPETAS_LECTURA
+        .iter()
+        .any(|c| carpeta.eq_ignore_ascii_case(c))
+}
+
 /// ¿Es el archivo (ruta dentro de la carpeta de la máquina, con `/`) un
-/// documento de funcionamiento? Está en `lectura/` o `lecturas/`.
+/// documento de funcionamiento? Está en `lectura/` o `lecturas/`, a
+/// cualquier nivel (`puller/lectura/x.pdf`).
 pub fn es_lectura(archivo: &str) -> bool {
-    archivo.split_once('/').is_some_and(|(carpeta, _)| {
-        CARPETAS_LECTURA
-            .iter()
-            .any(|c| carpeta.eq_ignore_ascii_case(c))
-    })
+    carpetas_de(archivo).any(es_carpeta_lectura)
+}
+
+/// La máquina, cada subcarpeta y el propio archivo, con su ruta entera.
+fn rutas_de(maquina: &str, archivo: &str) -> Vec<String> {
+    let mut ruta = maquina.to_string();
+    let mut rutas = vec![ruta.clone()];
+    for parte in archivo.split('/') {
+        ruta.push('/');
+        ruta.push_str(parte);
+        rutas.push(ruta.clone());
+    }
+    rutas
+}
+
+/// Apunta en un documento de qué PDF es y en qué carpetas está.
+fn poner_rutas(doc: &mut TantivyDocument, c: &Campos, maquina: &str, archivo: &str) {
+    doc.add_text(c.carpeta, maquina);
+    doc.add_text(c.archivo, archivo);
+    for ruta in rutas_de(maquina, archivo) {
+        doc.add_text(c.dentro, ruta);
+    }
+    for carpeta in carpetas_de(archivo).filter(|c| !es_carpeta_lectura(c)) {
+        doc.add_text(c.subcarpetas, carpeta);
+    }
+}
+
+/// Documento que representa al PDF entero, con su número de páginas.
+fn doc_pdf(
+    c: &Campos,
+    maquina: &str,
+    archivo: &str,
+    paginas: usize,
+    tipo: Option<Tipo>,
+) -> TantivyDocument {
+    let mut doc = TantivyDocument::default();
+    doc.add_text(c.clase, CLASE_PDF);
+    doc.add_text(c.carpeta, maquina);
+    doc.add_text(c.archivo, archivo);
+    for ruta in rutas_de(maquina, archivo) {
+        doc.add_text(c.dentro, ruta);
+    }
+    doc.add_u64(c.pagina, paginas as u64);
+    if let Some(t) = tipo {
+        doc.add_text(c.tipo, t.clave());
+    }
+    doc
 }
 
 pub fn esquema() -> (Schema, Campos) {
@@ -98,6 +168,8 @@ pub fn esquema() -> (Schema, Campos) {
         clase: s.add_text_field("clase", STRING | STORED),
         maquina: s.add_text_field("maquina", con_tokenizador(tokens::MAQUINA)),
         carpeta: s.add_text_field("carpeta", STRING | STORED),
+        dentro: s.add_text_field("dentro", STRING),
+        subcarpetas: s.add_text_field("subcarpetas", con_tokenizador(tokens::MAQUINA)),
         alias: s.add_text_field("alias", STORED),
         archivo: s.add_text_field("archivo", STRING | STORED),
         pagina: s.add_u64_field("pagina", INDEXED | STORED),
@@ -358,8 +430,7 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                     for nombre in nombres_maquina() {
                         doc.add_text(c.maquina, nombre);
                     }
-                    doc.add_text(c.carpeta, &maquina);
-                    doc.add_text(c.archivo, &archivo);
+                    poner_rutas(&mut doc, &c, &maquina, &archivo);
                     doc.add_u64(c.pagina, numero);
                     doc.add_u64(c.lista, 0);
                     doc.add_u64(c.ocr, u64::from(por_ocr));
@@ -367,6 +438,7 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                     escritor.add_document(doc)?;
                     informe.paginas += 1;
                 }
+                escritor.add_document(doc_pdf(&c, &maquina, &archivo, textos.len(), None))?;
                 informe.lectura.push(LecturaPdf {
                     maquina: maquina.clone(),
                     archivo,
@@ -376,6 +448,7 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                 continue;
             }
             let tipo = decidir_tipo(&maquina, &archivo, ficha.as_ref(), &textos, &mut informe);
+            escritor.add_document(doc_pdf(&c, &maquina, &archivo, textos.len(), tipo))?;
             let cajas = cajas_de(&pdf, paginas.len(), &leidas, ocr);
             let saltos = resolver_cruzadas(&cajas, hojas);
             if saltos.informe.marcas > 0 || saltos.informe.con_hoja > 0 {
@@ -403,8 +476,7 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                 for nombre in nombres_maquina() {
                     doc.add_text(c.maquina, nombre);
                 }
-                doc.add_text(c.carpeta, &maquina);
-                doc.add_text(c.archivo, &archivo);
+                poner_rutas(&mut doc, &c, &maquina, &archivo);
                 doc.add_u64(c.pagina, numero);
                 if let Some(t) = tipo {
                     doc.add_text(c.tipo, t.clave());
@@ -556,8 +628,9 @@ fn resolver_cruzadas(cajas: &[PaginaCajas], hojas: &Hojas) -> Saltos {
     }
 }
 
-/// Tipo de un PDF: el de la ficha, si no el del nombre y si no el del
-/// contenido. Lo apunta en el informe con el motivo.
+/// Tipo de un PDF: el de la ficha, si no el del nombre, si no el de su
+/// carpeta (`variadores/`: manual) y si no el del contenido. Lo apunta en el
+/// informe con el motivo.
 fn decidir_tipo(
     maquina: &str,
     archivo: &str,
@@ -587,6 +660,9 @@ fn decidir_tipo(
     if let Some(t) = tipos::por_nombre(archivo) {
         return apuntar(Some(t), "nombre".into());
     }
+    if let Some((t, carpeta)) = tipos::por_carpeta(carpetas_de(archivo)) {
+        return apuntar(Some(t), format!("carpeta {carpeta}/"));
+    }
     if paginas.iter().all(|p| extract::sin_texto(p)) {
         return apuntar(None, "sin texto".into());
     }
@@ -611,6 +687,8 @@ fn indexar_ficha(
             doc.add_text(c.maquina, a);
         }
         doc.add_text(c.carpeta, maquina);
+        // Es de la máquina entera, no de una subcarpeta
+        doc.add_text(c.dentro, maquina);
         doc.add_text(c.archivo, ficha::NOMBRE);
         doc
     };
@@ -944,7 +1022,8 @@ mod tests {
         assert!(es_lectura("LECTURA/sub/otro.pdf"));
         assert!(!es_lectura("lectura.pdf"));
         assert!(!es_lectura("electrico.pdf"));
-        assert!(!es_lectura("planos/lectura/x.pdf"));
+        assert!(es_lectura("puller/lectura/x.pdf"));
+        assert!(!es_lectura("puller/lectura.pdf"));
         assert!(es_lectura("lecturas/x.pdf"));
         assert!(es_lectura("Lecturas/x.pdf"));
         assert!(!es_lectura("lecturas-viejas/x.pdf"));

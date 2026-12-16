@@ -172,13 +172,17 @@ canvas.icono {
   isolation: isolate;
 }
 #funcionamiento {
-  margin-top: 10px;
   background: var(--funcionamiento-tono);
   color: var(--funcionamiento-tono-texto);
 }
 #funcionamiento:not([hidden]) { animation: entrar 320ms var(--curva) both; }
 #funcionamiento[hidden] { display: none; }
-#funcionamiento .icono { width: 22px; height: 22px; }
+#funcionamiento .icono, #carpetas .icono { width: 22px; height: 22px; }
+
+/* Los dos botones de la búsqueda, uno al lado del otro */
+.acciones { display: flex; gap: 8px; margin-top: 10px; }
+.acciones .boton { flex: 1 1 auto; min-width: 0; padding: 0 14px; }
+#carpetas { background: var(--acento-tono); color: var(--acento-tono-texto); }
 
 /* ---------- Avisos y estado ---------- */
 #aviso {

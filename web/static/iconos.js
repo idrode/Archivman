@@ -73,6 +73,20 @@ const DIBUJOS = {
     c.lineTo(14.5, 14);
     c.lineTo(16, 14);
   },
+  carpeta(c) {
+    c.moveTo(3.5, 17.5);
+    c.lineTo(3.5, 6.5);
+    c.arcTo(3.5, 5, 5, 5, 1.5);
+    c.lineTo(9.5, 5);
+    c.lineTo(11.5, 7.5);
+    c.lineTo(19, 7.5);
+    c.arcTo(20.5, 7.5, 20.5, 9, 1.5);
+    c.lineTo(20.5, 17.5);
+    c.arcTo(20.5, 19, 19, 19, 1.5);
+    c.lineTo(5, 19);
+    c.arcTo(3.5, 19, 3.5, 17.5, 1.5);
+    c.closePath();
+  },
   atras(c) {
     c.moveTo(19, 12);
     c.lineTo(5.5, 12);

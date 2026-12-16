@@ -44,6 +44,29 @@
 #estado:empty { display: none; }
 #funcionamiento:not([hidden]) { margin: 4px 16px 0; }
 
+/* Carpetas: ruta que se puede tocar y buscador de dentro */
+#migas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0 12px;
+}
+#migas:empty { display: none; }
+.miga {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--acento);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.miga[aria-current] { color: var(--texto); }
+#migas .separador { color: var(--suave); }
+#busqueda { padding: 4px 12px 10px; }
+#busqueda[hidden] { display: none; }
+
 /* Ficha */
 #ficha { padding: 0 16px 32px; }
 #ficha h1 { font-size: 24px; margin: 16px 4px 8px; }

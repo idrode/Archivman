@@ -61,6 +61,10 @@ quedan sin tipo (tipo por PDF, no por hoja).
 - [x] Documentos de funcionamiento (`<máquina>/lectura/` o `lecturas/`): solo por elementos
       (`Y12`, `-KM3`; ni palabras ni números solos), hasta 3 tarjetas
       «Funcionamiento» antes de los esquemas, y página para leerlos sin buscar
+- [x] Subcarpetas a cualquier nivel (`prensa15/puller/variadores/`): su nombre
+      se busca, página `/carpeta/…` para entrar en ellas y abrir los PDFs
+      enteros, búsqueda dentro de una carpeta (web y `-c`) y dentro de un PDF
+      (lupa del lector), y los manuales detrás de los esquemas
 - [ ] Referencias cruzadas entre PDFs de la misma máquina (hidráulico → eléctrico)
 - [ ] Subir PDFs desde el móvil
 

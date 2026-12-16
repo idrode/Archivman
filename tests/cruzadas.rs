@@ -46,6 +46,7 @@ fn buscar(consulta: &str) -> Vec<Resultado> {
     let sinonimos = Sinonimos::por_defecto();
     let op = Opciones {
         maquina: None,
+        dentro: None,
         tipo: None,
         sinonimos: &sinonimos,
         erratas: true,

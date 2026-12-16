@@ -501,6 +501,7 @@ fn con(consulta: &str, op: Opciones) -> Busqueda {
 fn opciones(sinonimos: &Sinonimos) -> Opciones<'_> {
     Opciones {
         maquina: None,
+        dentro: None,
         tipo: None,
         sinonimos,
         erratas: false,

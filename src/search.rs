@@ -25,7 +25,7 @@ use tantivy::{DocId, Index, Score, Searcher, SegmentReader, TantivyDocument, Ter
 
 use crate::cruzadas::Marca;
 use crate::erratas;
-use crate::index::{self, CLASE_FICHA, CLASE_LECTURA, CLASE_NOTA, CLASE_PAGINA, Campos};
+use crate::index::{self, CLASE_FICHA, CLASE_LECTURA, CLASE_NOTA, CLASE_PAGINA, CLASE_PDF, Campos};
 use crate::sinonimos::Sinonimos;
 use crate::tipos::Tipo;
 use crate::tokens;
@@ -106,6 +106,9 @@ pub struct Busqueda {
 pub struct Opciones<'a> {
     /// Solo esta máquina: nombre exacto de la carpeta (`resolver_maquina`).
     pub maquina: Option<&'a str>,
+    /// Solo dentro de esta carpeta, con sus subcarpetas, o de este PDF: ruta
+    /// exacta desde la carpeta de datos (`prensa15/puller`; `resolver_carpeta`).
+    pub dentro: Option<&'a str>,
     /// Solo PDFs de este tipo (las notas de las fichas salen igual).
     pub tipo: Option<Tipo>,
     pub sinonimos: &'a Sinonimos,
@@ -121,6 +124,34 @@ pub struct Maquina {
     pub alias: Vec<String>,
     /// Documentos de funcionamiento (`lectura/`) que tiene.
     pub lectura: usize,
+}
+
+/// Subcarpeta con PDFs (suyos o de las carpetas que tiene dentro).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Subcarpeta {
+    pub nombre: String,
+    /// PDFs que hay dentro, a cualquier nivel.
+    pub pdfs: usize,
+}
+
+/// PDF que está directamente en una carpeta.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct PdfCarpeta {
+    pub nombre: String,
+    /// Ruta dentro de la carpeta de la máquina.
+    pub archivo: String,
+    pub paginas: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tipo: Option<&'static str>,
+    /// Documento de funcionamiento (`lectura/`).
+    pub lectura: bool,
+}
+
+/// Lo que hay en una carpeta, por orden de nombre.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
+pub struct Carpeta {
+    pub subcarpetas: Vec<Subcarpeta>,
+    pub pdfs: Vec<PdfCarpeta>,
 }
 
 /// Documento de funcionamiento de una máquina.
@@ -320,6 +351,112 @@ pub fn resolver_maquina(dir_indice: &Path, nombre: &str) -> Result<String> {
     }
 }
 
+/// Contenido de una carpeta (`prensa15/puller`, ruta exacta) según el índice;
+/// con la ruta vacía, las máquinas. None si no existe o es un PDF.
+pub fn contenido_carpeta(dir_indice: &Path, ruta: &str) -> Result<Option<Carpeta>> {
+    let indice = abrir(dir_indice)?;
+    let (_, campos) = index::esquema();
+    let buscador = indice.reader()?.searcher();
+    let maquinas = terminos_de_campo(&buscador, campos.carpeta)?;
+    let mut filtros = vec![filtro(campos.clase, CLASE_PDF)];
+    let mut subcarpetas: BTreeMap<String, usize> = BTreeMap::new();
+    let mut prefijo = String::new();
+    if ruta.is_empty() {
+        // También las que solo tienen ficha
+        subcarpetas.extend(maquinas.iter().map(|m| (m.clone(), 0)));
+    } else {
+        filtros.push(filtro(campos.dentro, ruta));
+        prefijo = format!("{ruta}/");
+    }
+    let mut pdfs = Vec::new();
+    for direccion in buscador.search(&BooleanQuery::new(filtros), &DocSetCollector)? {
+        let doc: TantivyDocument = buscador.doc(direccion)?;
+        let archivo = texto_de(&doc, campos.archivo);
+        let entera = format!("{}/{archivo}", texto_de(&doc, campos.carpeta));
+        let Some(resto) = entera.strip_prefix(&prefijo) else {
+            continue; // la ruta es la del propio PDF
+        };
+        if let Some((sub, _)) = resto.split_once('/') {
+            *subcarpetas.entry(sub.to_string()).or_default() += 1;
+        } else {
+            pdfs.push(PdfCarpeta {
+                nombre: resto.to_string(),
+                paginas: u64_de(&doc, campos.pagina).unwrap_or_default(),
+                tipo: Tipo::de_clave(&texto_de(&doc, campos.tipo)).map(Tipo::nombre),
+                lectura: index::es_lectura(&archivo),
+                archivo,
+            });
+        }
+    }
+    if subcarpetas.is_empty() && pdfs.is_empty() && !ruta.is_empty() && !maquinas.contains(ruta) {
+        return Ok(None);
+    }
+    pdfs.sort_by(|a, b| a.nombre.cmp(&b.nombre));
+    Ok(Some(Carpeta {
+        subcarpetas: subcarpetas
+            .into_iter()
+            .map(|(nombre, pdfs)| Subcarpeta { nombre, pdfs })
+            .collect(),
+        pdfs,
+    }))
+}
+
+/// Ruta exacta de la carpeta (o del PDF) que el usuario escribe: la máquina
+/// como en `resolver_maquina` y las subcarpetas con la misma manga ancha
+/// (`prensa 15/Puller` es `prensa-15/puller`).
+pub fn resolver_carpeta(dir_indice: &Path, escrita: &str) -> Result<String> {
+    let mut partes = escrita.split('/').filter(|p| !p.trim().is_empty());
+    let Some(primera) = partes.next() else {
+        bail!("falta la carpeta; por ejemplo prensa15/puller");
+    };
+    let maquina = resolver_maquina(dir_indice, primera)?;
+    let claves: Vec<String> = partes.map(tokens::clave_maquina).collect();
+    if claves.is_empty() {
+        return Ok(maquina);
+    }
+    let indice = abrir(dir_indice)?;
+    let (_, campos) = index::esquema();
+    let buscador = indice.reader()?.searcher();
+    let prefijo = format!("{maquina}/");
+    let rutas = terminos_de_campo(&buscador, campos.dentro)?;
+    let de_la_maquina = || rutas.iter().filter(|r| r.starts_with(&prefijo));
+    let coinciden: Vec<&str> = de_la_maquina()
+        .filter(|r| {
+            r[prefijo.len()..]
+                .split('/')
+                .map(tokens::clave_maquina)
+                .eq(claves.iter().cloned())
+        })
+        .map(String::as_str)
+        .collect();
+    match coinciden.as_slice() {
+        [una] => Ok((*una).to_string()),
+        [] => {
+            let carpetas: Vec<&str> = de_la_maquina()
+                .filter(|r| !es_pdf(r))
+                .map(String::as_str)
+                .collect();
+            if carpetas.is_empty() {
+                bail!("no existe la carpeta «{escrita}»: {maquina} no tiene subcarpetas");
+            }
+            bail!(
+                "no existe la carpeta «{escrita}». Carpetas de {maquina}: {}",
+                carpetas.join(", ")
+            )
+        }
+        varias => bail!(
+            "«{escrita}» puede ser {}; escribe el nombre exacto",
+            varias.join(" o ")
+        ),
+    }
+}
+
+fn es_pdf(ruta: &str) -> bool {
+    Path::new(ruta)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
+}
+
 /// Tipo escrito por el usuario (`hidráulico`, `hydraulique`, `elec`...).
 pub fn resolver_tipo(texto: &str) -> Result<Tipo> {
     Tipo::interpretar(texto).with_context(|| {
@@ -356,25 +493,41 @@ fn filtro(campo: Field, valor: &str) -> (Occur, Box<dyn Query>) {
     )
 }
 
+/// Qué pasa si lo buscado está en el nombre de la máquina o de una subcarpeta.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Nombres {
+    /// Vale como si estuviera en la página: `prensa 15` da todas las suyas.
+    Valen,
+    /// Vale, pero alguna palabra tiene que estar en la página. En las notas y
+    /// dentro de una carpeta, donde todo lleva ya su nombre.
+    NoBastan,
+    /// Solo cuenta lo que pone en la página (dentro de un PDF).
+    NoCuentan,
+}
+
 /// Construye la consulta. `grupos`: por cada palabra de la consulta, los
 /// términos que valen (el primero es el principal; los demás, sinónimos).
-/// Todos los grupos son obligatorios (en el texto, en el título o en el
-/// nombre de la máquina), con un extra si están en el título y otro si los
-/// principales aparecen como frase. Con `en_texto`, alguno tiene que estar
-/// en el texto o el título (no basta el nombre de la máquina).
+/// Todos los grupos son obligatorios (en el texto, en el título o, según
+/// `nombres`, en el nombre de la máquina o de las subcarpetas), con un extra
+/// si están en el título y otro si los principales aparecen como frase.
+/// `campo_texto`: `texto`, o `lectura` en los documentos de funcionamiento.
 fn construir_consulta(
     buscador: &Searcher,
     campos: &Campos,
+    campo_texto: Field,
     grupos: &[Vec<String>],
     filtros: Vec<(Occur, Box<dyn Query>)>,
-    en_texto: bool,
+    nombres: Nombres,
 ) -> Result<Box<dyn Query>> {
     let mut partes: Vec<(Occur, Box<dyn Query>)> = Vec::new();
     for grupo in grupos {
         let mut alguno: Vec<Box<dyn Query>> = Vec::new();
         for t in grupo {
-            alguno.push(termino(campos.texto, t));
-            alguno.push(termino(campos.maquina, t));
+            alguno.push(termino(campo_texto, t));
+            if nombres != Nombres::NoCuentan {
+                alguno.push(termino(campos.maquina, t));
+                alguno.push(termino(campos.subcarpetas, t));
+            }
             alguno.push(Box::new(ConstScoreQuery::new(
                 termino(campos.titulo, t),
                 extra_titulo(buscador, campos, t)?,
@@ -390,7 +543,7 @@ fn construir_consulta(
         ));
     }
     if grupos.len() >= 2 {
-        for campo in [campos.texto, campos.maquina] {
+        for campo in [campo_texto, campos.maquina] {
             let frase = PhraseQuery::new(
                 grupos
                     .iter()
@@ -403,11 +556,11 @@ fn construir_consulta(
             ));
         }
     }
-    if en_texto {
+    if nombres == Nombres::NoBastan {
         let en_texto: Vec<Box<dyn Query>> = grupos
             .iter()
             .flatten()
-            .flat_map(|t| [termino(campos.texto, t), termino(campos.titulo, t)])
+            .flat_map(|t| [termino(campo_texto, t), termino(campos.titulo, t)])
             .collect();
         partes.push((
             Occur::Must,
@@ -424,7 +577,8 @@ fn construir_consulta(
 /// Consulta de los documentos de funcionamiento: solo cuentan los elementos
 /// (`Y12`, `-KM3`; ver `tokens::es_elemento`), que tienen que salir todos en
 /// la página. Las demás palabras de la consulta valen si nombran una máquina
-/// (`prensa 15 Y12`) y se ignoran si no (`Y12 bobina`). Sin elementos, None.
+/// o una subcarpeta (`prensa 15 Y12`, `puller Y12`) y se ignoran si no (`Y12
+/// bobina`). Sin elementos, None.
 fn consulta_lectura(
     buscador: &Searcher,
     campos: &Campos,
@@ -442,8 +596,10 @@ fn consulta_lectura(
         }
         let mut de_maquina: Vec<Box<dyn Query>> = Vec::new();
         for t in grupo {
-            if buscador.doc_freq(&Term::from_field_text(campos.maquina, t))? > 0 {
-                de_maquina.push(termino(campos.maquina, t));
+            for campo in [campos.maquina, campos.subcarpetas] {
+                if buscador.doc_freq(&Term::from_field_text(campo, t))? > 0 {
+                    de_maquina.push(termino(campo, t));
+                }
             }
         }
         if !de_maquina.is_empty() {
@@ -463,23 +619,23 @@ fn consulta_lectura(
     Ok(Some(Box::new(BooleanQuery::new(partes))))
 }
 
-/// ¿Sale el término en algún documento (texto, título o máquina)?
-fn existe(buscador: &Searcher, campos: &Campos, t: &str) -> Result<bool> {
-    for campo in [campos.texto, campos.titulo, campos.maquina] {
-        if buscador.doc_freq(&Term::from_field_text(campo, t))? > 0 {
+/// ¿Sale el término en algún documento, en alguno de esos campos?
+fn existe(buscador: &Searcher, donde: &[Field], t: &str) -> Result<bool> {
+    for campo in donde {
+        if buscador.doc_freq(&Term::from_field_text(*campo, t))? > 0 {
             return Ok(true);
         }
     }
     Ok(false)
 }
 
-/// Palabras de letras del índice y en cuántos documentos salen, para
+/// Palabras de letras de esos campos y en cuántos documentos salen, para
 /// corregir erratas.
-fn diccionario(buscador: &Searcher, campos: &Campos) -> Result<HashMap<String, u64>> {
+fn diccionario(buscador: &Searcher, donde: &[Field]) -> Result<HashMap<String, u64>> {
     let mut palabras: HashMap<String, u64> = HashMap::new();
     for segmento in buscador.segment_readers() {
-        for campo in [campos.texto, campos.titulo, campos.maquina] {
-            let invertido = segmento.inverted_index(campo)?;
+        for campo in donde {
+            let invertido = segmento.inverted_index(*campo)?;
             let mut terminos = invertido.terms().stream()?;
             while terminos.advance() {
                 let Ok(t) = std::str::from_utf8(terminos.key()) else {
@@ -496,10 +652,10 @@ fn diccionario(buscador: &Searcher, campos: &Campos) -> Result<HashMap<String, u
 }
 
 /// Términos de cada palabra de la consulta: ella misma o su corrección,
-/// y sus sinónimos.
+/// y sus sinónimos. `donde`: campos en los que se mira si una palabra existe.
 fn grupos_de(
     buscador: &Searcher,
-    campos: &Campos,
+    donde: &[Field],
     terminos: &[String],
     op: &Opciones,
 ) -> Result<(Vec<Vec<String>>, Vec<Correccion>)> {
@@ -515,14 +671,14 @@ fn grupos_de(
         let grupo = con_sinonimos(t);
         let mut alguno_existe = false;
         for g in &grupo {
-            if existe(buscador, campos, g)? {
+            if existe(buscador, donde, g)? {
                 alguno_existe = true;
                 break;
             }
         }
         if !alguno_existe && op.erratas && erratas::errores_admitidos(t.chars().count()) > 0 {
             if dicc.is_none() {
-                dicc = Some(diccionario(buscador, campos)?);
+                dicc = Some(diccionario(buscador, donde)?);
             }
             let candidatas = dicc.iter().flatten().map(|(p, n)| (p.as_str(), *n));
             if let Some(buena) = erratas::corregir(t, candidatas) {
@@ -563,6 +719,7 @@ pub fn buscar_en(
     let ninguno = Sinonimos::ninguno();
     let op = Opciones {
         maquina,
+        dentro: None,
         tipo: None,
         sinonimos: &ninguno,
         erratas: false,
@@ -571,8 +728,15 @@ pub fn buscar_en(
     Ok(buscar_con(dir_indice, consulta, &op)?.resultados)
 }
 
+/// ¿Es una carpeta `lectura/`, está dentro de una o es uno de sus PDFs?
+fn dentro_de_lectura(ruta: &str) -> bool {
+    ruta.split('/').skip(1).any(index::es_carpeta_lectura)
+}
+
 /// Busca con todas las opciones: primero las notas de las fichas en cuyo
-/// texto sale lo buscado, luego las páginas.
+/// texto sale lo buscado, luego los documentos de funcionamiento, los
+/// esquemas y, al final, los manuales: pueden tener cientos de páginas y
+/// taparían los esquemas.
 pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Busqueda> {
     let terminos = tokens::terminos_consulta(consulta);
     if terminos.is_empty() {
@@ -582,7 +746,23 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
     let (_, campos) = index::esquema();
     let lector = indice.reader()?;
     let buscador = lector.searcher();
-    let (grupos, correcciones) = grupos_de(&buscador, &campos, &terminos, op)?;
+    // Dentro de lectura/ se busca en su texto, también por palabras
+    let solo_lectura = op.dentro.is_some_and(dentro_de_lectura);
+    let nombres = match op.dentro {
+        None => Nombres::Valen,
+        Some(r) if es_pdf(r) => Nombres::NoCuentan,
+        Some(_) => Nombres::NoBastan,
+    };
+    let mut donde = vec![
+        campos.texto,
+        campos.titulo,
+        campos.maquina,
+        campos.subcarpetas,
+    ];
+    if solo_lectura {
+        donde.push(campos.lectura);
+    }
+    let (grupos, correcciones) = grupos_de(&buscador, &donde, &terminos, op)?;
     // Lo que se busca en lugar de lo escrito: se resalta si sale en la página
     let otros: BTreeSet<&str> = grupos
         .iter()
@@ -602,11 +782,37 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
         if let Some(m) = op.maquina {
             f.push(filtro(campos.carpeta, m));
         }
+        if let Some(d) = op.dentro {
+            f.push(filtro(campos.dentro, d));
+        }
         f
     };
 
+    if solo_lectura {
+        let q = construir_consulta(
+            &buscador,
+            &campos,
+            campos.lectura,
+            &grupos,
+            filtros(CLASE_LECTURA),
+            nombres,
+        )?;
+        let paginas = buscador.search(&*q, &TopDocs::with_limit(op.limite).order_by_score())?;
+        return Ok(Busqueda {
+            resultados: recoger(&buscador, &campos, campos.lectura, &*q, paginas, &marcar)?,
+            correcciones,
+        });
+    }
+
     // Notas de las fichas: solo si lo buscado sale en la propia nota
-    let q_notas = construir_consulta(&buscador, &campos, &grupos, filtros(CLASE_NOTA), true)?;
+    let q_notas = construir_consulta(
+        &buscador,
+        &campos,
+        campos.texto,
+        &grupos,
+        filtros(CLASE_NOTA),
+        Nombres::NoBastan,
+    )?;
     let notas = buscador.search(&*q_notas, &TopDocs::with_limit(op.limite).order_by_score())?;
     let mut resultados = recoger(&buscador, &campos, campos.texto, &*q_notas, notas, &marcar)?;
 
@@ -626,13 +832,34 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
         )?);
     }
 
-    let mut f_paginas = filtros(CLASE_PAGINA);
-    if let Some(t) = op.tipo {
-        f_paginas.push(filtro(campos.tipo, t.clave()));
-    }
-    let q_paginas = construir_consulta(&buscador, &campos, &grupos, f_paginas, false)?;
-    let quedan = op.limite.saturating_sub(resultados.len());
-    if quedan > 0 {
+    // Con un tipo elegido, solo ese; si no, todo menos los manuales y luego
+    // los manuales. En una carpeta o un PDF que solo tiene manuales, salen
+    // en su orden normal.
+    let tandas = match op.tipo {
+        Some(t) => vec![filtro(campos.tipo, t.clave())],
+        None => {
+            let (_, manual) = filtro(campos.tipo, Tipo::Manual.clave());
+            vec![
+                (Occur::MustNot, manual),
+                filtro(campos.tipo, Tipo::Manual.clave()),
+            ]
+        }
+    };
+    for tanda in tandas {
+        let quedan = op.limite.saturating_sub(resultados.len());
+        if quedan == 0 {
+            break;
+        }
+        let mut f_paginas = filtros(CLASE_PAGINA);
+        f_paginas.push(tanda);
+        let q_paginas = construir_consulta(
+            &buscador,
+            &campos,
+            campos.texto,
+            &grupos,
+            f_paginas,
+            nombres,
+        )?;
         // Las hojas de lista o índice puntúan menos: los esquemas salen antes.
         let recolector = TopDocs::with_limit(quedan).tweak_score(|segmento: &SegmentReader| {
             let lista = segmento
@@ -894,16 +1121,21 @@ pub fn ejecutar(
     dir_indice: &Path,
     consulta: &str,
     maquina: Option<&str>,
+    dentro: Option<&str>,
     tipo: Option<&str>,
     limite: usize,
 ) -> Result<()> {
     let carpeta = maquina
         .map(|m| resolver_maquina(dir_indice, m))
         .transpose()?;
+    let dentro = dentro
+        .map(|d| resolver_carpeta(dir_indice, d))
+        .transpose()?;
     let tipo = tipo.map(resolver_tipo).transpose()?;
     let (sinonimos, _) = Sinonimos::cargar()?;
     let op = Opciones {
         maquina: carpeta.as_deref(),
+        dentro: dentro.as_deref(),
         tipo,
         sinonimos: &sinonimos,
         erratas: true,
@@ -918,7 +1150,7 @@ pub fn ejecutar(
     }
     if resultados.is_empty() {
         let mut donde = Vec::new();
-        if let Some(c) = &carpeta {
+        if let Some(c) = dentro.as_ref().or(carpeta.as_ref()) {
             donde.push(format!(" en {c}"));
         }
         if let Some(t) = tipo {

@@ -5,6 +5,7 @@ tests/fixtures/esperado.tsv con en qué página está cada cosa.
 Solo usa la librería estándar y `pdftoppm` (para el PDF escaneado).
 Uso: python3 tests/fixtures/generar.py           (todo)
      python3 tests/fixtures/generar.py lectura   (solo tests/fixtures/lectura)
+     python3 tests/fixtures/generar.py carpetas  (solo tests/fixtures/carpetas)
 La salida es siempre la misma (semilla fija).
 
 Cada página es una lista de líneas; una lista vacía es una página sin texto
@@ -593,12 +594,55 @@ LECTURA = {
 }
 
 
-def fixtures_lectura() -> None:
-    for ruta, paginas in LECTURA.items():
-        destino = RAIZ / "lectura" / ruta
+# --------------------------------------------------------------------------
+# Máquinas con partes en subcarpetas (prensa-15/puller/variadores/): el mismo
+# elemento y los mismos nombres de carpeta en varios sitios. También en su
+# propia carpeta de datos; los comprueba tests/carpetas.rs.
+# --------------------------------------------------------------------------
+
+CARPETAS = {
+    "prensa-15/electrico.pdf": [
+        ["Cuadro general", "Electrovalvula Y12"],
+    ],
+    "prensa-15/estiradora/electrico.pdf": [
+        ["Mando de la cinta", "Electrovalvula Y12"],
+        ["Motor de la cinta", "Contactor -KM3"],
+    ],
+    "prensa-15/puller/electrico.pdf": [
+        ["Mando del carro", "Electrovalvula Y12"],
+        ["Convertidor -U1", "Rampa de aceleracion"],
+    ],
+    # Por el contenido no se sabe qué es: lo dice su carpeta
+    "prensa-15/puller/variadores/altivar.pdf": [
+        ["Parametro P0304", "Tension nominal"],
+        ["Rampa de aceleracion", "Rampa de frenado", "Rampa rapida", "Entrada Y12"],
+        ["Codigos de fallo", "Sobrecorriente F0001"],
+    ],
+    "prensa-15/puller/lectura/ciclo.pdf": [
+        ["Ciclo del carro", "Con Y12 el carro avanza despacio."],
+        ["Final del ciclo", "El carro vuelve solo."],
+    ],
+    "prensa-5/puller/electrico.pdf": [
+        ["Carro de la otra prensa", "Electrovalvula Y12"],
+    ],
+}
+
+
+def escribir_sueltos(carpeta: str, pdfs: dict[str, list[list[str]]]) -> None:
+    """PDFs de una carpeta de datos aparte (no salen en esperado.tsv)."""
+    for ruta, paginas in pdfs.items():
+        destino = RAIZ / carpeta / ruta
         destino.parent.mkdir(parents=True, exist_ok=True)
         destino.write_bytes(pdf([[[l] for l in p] for p in paginas]))
-        print(f"lectura/{ruta}: {len(paginas)} páginas")
+        print(f"{carpeta}/{ruta}: {len(paginas)} páginas")
+
+
+def fixtures_lectura() -> None:
+    escribir_sueltos("lectura", LECTURA)
+
+
+def fixtures_carpetas() -> None:
+    escribir_sueltos("carpetas", CARPETAS)
 
 
 def serializar(objetos: list[bytes]) -> bytes:
@@ -659,6 +703,7 @@ def main() -> None:
     print(f"{CRUZADAS}: 6 páginas con referencias cruzadas")
 
     fixtures_lectura()
+    fixtures_carpetas()
 
     with ESPERADO.open("w", encoding="utf-8") as f:
         f.write("# Generado por generar.py; no editar a mano\n")
@@ -671,8 +716,10 @@ def main() -> None:
 if __name__ == "__main__":
     import sys
 
-    # `generar.py lectura`: solo los documentos de funcionamiento
+    # `lectura` o `carpetas`: solo esa carpeta de datos
     if sys.argv[1:] == ["lectura"]:
         fixtures_lectura()
+    elif sys.argv[1:] == ["carpetas"]:
+        fixtures_carpetas()
     else:
         main()

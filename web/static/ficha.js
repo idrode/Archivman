@@ -4,16 +4,16 @@
 
 import { animar, pintar as pintarIconos } from "./iconos.js";
 import { ondas } from "./movimiento.js";
+import { paramsVuelta, urlVuelta } from "./tarjetas.js";
 
 const params = new URLSearchParams(location.search);
 const maquina = decodeURIComponent(location.pathname.replace(/^\/ficha\//, ""));
 const contenedor = document.getElementById("ficha");
 const estado = document.getElementById("estado");
 
-// Volver a la misma búsqueda
-const vuelta = new URLSearchParams();
-for (const k of ["q", "m", "t"]) if (params.get(k)) vuelta.set(k, params.get(k));
-document.getElementById("volver").href = vuelta.size ? `/?${vuelta}` : "/";
+// Volver a la misma búsqueda (o a la carpeta en la que se buscaba)
+const vuelta = paramsVuelta(params);
+document.getElementById("volver").href = urlVuelta(params);
 document.getElementById("nombre").append(el("span", "Ficha", "rotulo"), maquina);
 document.title = `Ficha ${maquina} · archivman`;
 

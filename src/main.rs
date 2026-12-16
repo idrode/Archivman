@@ -39,6 +39,7 @@ enum Orden {
         after_help = "Ejemplos:\n  archivman search prensa 15\n  archivman search -KM3\n  \
                             archivman search --limit 30 X1:15\n  \
                             archivman search --maquina prensa15 11M0\n  \
+                            archivman search -c prensa15/puller Y12\n  \
                             archivman search -t hidraulico bomba\n\n\
                             Las opciones van antes de la consulta: todo lo que va detrás \
                             se busca tal cual."
@@ -51,6 +52,10 @@ enum Orden {
         /// o "prensa 15"
         #[arg(long, short)]
         maquina: Option<String>,
+        /// Buscar solo dentro de una carpeta, con sus subcarpetas, o de un
+        /// PDF: prensa15/puller, prensa15/puller/variadores/manual.pdf
+        #[arg(long, short, conflicts_with = "maquina")]
+        carpeta: Option<String>,
         /// Buscar solo en planos de este tipo: eléctrico, hidráulico,
         /// neumático o manual (vale sin acentos, abreviado, en francés o en italiano)
         #[arg(long, short)]
@@ -93,12 +98,14 @@ fn main() -> Result<()> {
         Orden::Search {
             limit,
             maquina,
+            carpeta,
             tipo,
             consulta,
         } => search::ejecutar(
             &cli.index,
             &consulta.join(" "),
             maquina.as_deref(),
+            carpeta.as_deref(),
             tipo.as_deref(),
             limit,
         ),

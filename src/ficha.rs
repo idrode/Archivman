@@ -143,11 +143,14 @@ impl Ficha {
 
     /// Tipo escrito en la ficha para un archivo (ruta dentro de la carpeta de
     /// la máquina, `docs/hidraulico.pdf`). Vale la ruta o solo el nombre; da
-    /// igual mayúsculas y acentos.
+    /// igual mayúsculas y acentos. Si valen las dos (`electrico.pdf` y
+    /// `puller/electrico.pdf`), manda la ruta.
     pub fn tipo_de(&self, archivo: &str) -> Option<&str> {
+        let ruta = normalizar(archivo);
         self.tipos
             .iter()
-            .find(|(a, _)| mismo_archivo(a, archivo))
+            .find(|(a, _)| normalizar(a) == ruta)
+            .or_else(|| self.tipos.iter().find(|(a, _)| mismo_archivo(a, archivo)))
             .map(|(_, t)| t.as_str())
     }
 }

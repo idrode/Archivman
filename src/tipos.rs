@@ -1,8 +1,9 @@
 //! Tipo de cada PDF: eléctrico, hidráulico, neumático o manual.
 //!
 //! Se decide, por este orden: lo que diga la ficha de la máquina
-//! (`Tipo hidraulico.pdf: hidráulico`), el nombre del archivo y, si no, las
-//! palabras del contenido. Si nada lo deja claro, el PDF queda sin tipo.
+//! (`Tipo hidraulico.pdf: hidráulico`), el nombre del archivo, su carpeta
+//! (`variadores/`, `manuales/`: manual) y, si no, las palabras del contenido.
+//! Si nada lo deja claro, el PDF queda sin tipo.
 
 use crate::tokens::normalizar;
 
@@ -103,6 +104,31 @@ pub fn por_nombre(archivo: &str) -> Option<Tipo> {
         [uno] => Some(*uno),
         _ => None,
     }
+}
+
+/// Principio del nombre de las carpetas que solo llevan manuales (`Manuales`,
+/// `variadores`, `variateurs-2`).
+const CARPETAS_MANUALES: [&str; 9] = [
+    "manual",
+    "manuel",
+    "notice",
+    "instruc",
+    "istruz",
+    "variador",
+    "variateur",
+    "variator",
+    "inverter",
+];
+
+/// Tipo por las carpetas en las que está, y cuál lo dice. Solo manual: un
+/// esquema se reconoce mejor por su nombre o su contenido.
+pub fn por_carpeta<'a>(mut carpetas: impl Iterator<Item = &'a str>) -> Option<(Tipo, &'a str)> {
+    carpetas
+        .find(|c| {
+            let c = normalizar(c);
+            CARPETAS_MANUALES.iter().any(|p| c.starts_with(p))
+        })
+        .map(|c| (Tipo::Manual, c))
 }
 
 /// Frases que dicen el tipo casi seguro (cuentan como varias palabras).
@@ -415,6 +441,19 @@ mod tests {
         assert_eq!(por_nombre("electrohidraulico.pdf"), None);
         // La carpeta no cuenta, solo el nombre
         assert_eq!(por_nombre("hidraulica/planos.pdf"), None);
+    }
+
+    #[test]
+    fn tipo_por_carpeta() {
+        let de = |c: &[&'static str]| por_carpeta(c.iter().copied());
+        assert_eq!(
+            de(&["puller", "variadores"]),
+            Some((Tipo::Manual, "variadores"))
+        );
+        assert_eq!(de(&["Manuales"]), Some((Tipo::Manual, "Manuales")));
+        assert_eq!(de(&["Variateurs", "x"]), Some((Tipo::Manual, "Variateurs")));
+        assert_eq!(de(&["puller", "electrico"]), None);
+        assert_eq!(de(&[]), None);
     }
 
     #[test]

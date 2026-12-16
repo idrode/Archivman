@@ -136,6 +136,92 @@
 #archivmanBarra button[hidden] { display: none; }
 #archivmanContador[hidden] { display: none; }
 
+#archivmanLupa svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* En el móvil caben todos los botones si el de volver es solo la flecha */
+@media (max-width: 520px) {
+  #archivmanBarra { gap: 6px; }
+  #archivmanBarra .texto { display: none; }
+  #archivmanVolver,
+  #archivmanBarra button { min-width: 44px; padding: 0 8px; }
+  #archivmanContador { min-width: 52px; }
+}
+
+/* Buscar en este PDF: a pantalla completa, con la caja arriba (abajo la
+   taparía el teclado) */
+#archivmanBuscador {
+  position: fixed;
+  inset: 0;
+  z-index: 100002;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--toolbar-bg-color, #f9f9fa);
+  color: var(--main-color, #0c0c0d);
+  font: 16px/1.45 system-ui, sans-serif;
+}
+#archivmanBuscador[hidden] { display: none; }
+#archivmanBuscador form {
+  position: sticky;
+  top: 0;
+  display: flex;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) 10px 10px;
+  background: inherit;
+}
+#archivmanBuscador input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--toolbar-border-color, #b8b8b8);
+  border-radius: 10px;
+  background: var(--field-bg-color, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+}
+#archivmanCerrar {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+}
+#archivmanBuscador p { margin: 0 14px 8px; font-size: 14px; opacity: 0.75; }
+#archivmanBuscador p:empty { display: none; }
+#archivmanBuscador ol { list-style: none; margin: 0; padding: 0 10px 24px; }
+#archivmanBuscador li { margin: 0 0 8px; }
+#archivmanBuscador li button {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--toolbar-border-color, #b8b8b8);
+  border-radius: 10px;
+  background: var(--field-bg-color, #fff);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+#archivmanBuscador li strong,
+#archivmanBuscador li span { display: block; }
+#archivmanBuscador li span { font-size: 15px; opacity: 0.85; }
+#archivmanBuscador mark {
+  background: rgb(255 230 0 / 0.55);
+  color: inherit;
+  font-weight: 700;
+}
+
 /* Que la barra no tape el final del documento */
 body.archivmanConBarra #outerContainer {
   height: calc(100% - 56px - env(safe-area-inset-bottom));

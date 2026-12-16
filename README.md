@@ -3,7 +3,7 @@
 Servidor personal para buscar y leer PDFs de máquinas (esquemas eléctricos e
 hidráulicos) desde el móvil durante una avería. Prototipo de un solo usuario.
 
-> Estado: Fase 2 (web y lector). Ver [ROADMAP.md](ROADMAP.md).
+> Estado: Fase 4. Ver [ROADMAP.md](ROADMAP.md).
 
 ## Requisitos (Gentoo)
 
@@ -49,6 +49,7 @@ archivman search prensa 15         # sin comillas
 archivman search -KM3              # las referencias no son opciones
 archivman search --limit 30 X1:15  # las opciones van ANTES de la consulta
 archivman search -m prensa15 11M0  # solo en una máquina (prensa15, prensa-15, "prensa 15" o un alias)
+archivman search -c prensa15/puller Y12  # solo en una carpeta (con sus subcarpetas) o en un PDF
 archivman search -t hidraulico bomba  # solo un tipo de plano (eléctrico, hidráulico, neumático, manual)
 archivman --data otra/ruta index   # otra carpeta de datos
 archivman serve --port 8080        # servidor web en 127.0.0.1
@@ -92,7 +93,9 @@ y el informe dice cuál y por qué:
 1. Lo que diga la ficha: `Tipo hidraulico.pdf: hidráulico`.
 2. Si no, el nombre del archivo (`electrico.pdf`, `Schéma hydraulique.pdf`,
    `schema idraulico.pdf`).
-3. Si no, el contenido: frases como «esquema eléctrico», «schéma hydraulique»
+3. Si no, la carpeta, solo para los manuales: los nombres que empiezan por
+   `variador`, `manual`, `notice`, `inverter`…
+4. Si no, el contenido: frases como «esquema eléctrico», «schéma hydraulique»
    o «schema elettrico» y palabras típicas (contactor, bomba, vérin, pompa…).
 
 Vale en español, francés, inglés e italiano.
@@ -221,13 +224,41 @@ referencia.
 Por ahora solo dentro del mismo PDF: una marca del hidráulico que apunta al
 eléctrico (`-Y12 eléctrico /6.2`) sale como «no está en este PDF».
 
+### Subcarpetas
+
+Una máquina se puede repartir en subcarpetas, con los nombres y los niveles
+que hagan falta, sin configurar nada:
+
+    prensa15/
+      ficha.md
+      estiradora/
+        electrico.pdf
+      puller/
+        electrico.pdf
+        variadores/
+          manual-variador.pdf
+
+- El nombre de la subcarpeta se busca como el de la máquina: `puller Y12`
+  encuentra Y12 en los planos del puller aunque la hoja no diga «puller».
+- **Carpetas** (botón de la búsqueda, o `/carpeta/prensa15/puller`): se entra en
+  cada carpeta y al tocar un PDF se abre entero desde la página 1. La caja de
+  arriba busca solo en esa carpeta y las que tiene dentro.
+- **Lupa del lector**: busca dentro del PDF abierto y da la lista de páginas.
+  Vale también en los escaneados con OCR.
+- Las dos siguen las reglas de la búsqueda general: referencias enteras,
+  acentos, sinónimos y erratas.
+- Los **manuales** (tipo manual) salen detrás de los esquemas, para no taparlos.
+- `ficha.md` es una por máquina, en su carpeta. Si dos PDFs se llaman igual,
+  el tipo se pone con la ruta: `Tipo puller/electrico.pdf: hidráulico`.
+
 ### Documentos de funcionamiento (`lectura/`)
 
-Los PDFs de la subcarpeta `lectura/` (o `lecturas/`) de una máquina (funcionamiento,
-seguridades…) no son esquemas: no llevan tipo ni referencias cruzadas, y
+Los PDFs de una subcarpeta `lectura/` (o `lecturas/`), de la máquina o de una de sus
+partes (`puller/lectura/`), explican el funcionamiento, las seguridades… No son
+esquemas: no llevan tipo ni referencias cruzadas, y en la búsqueda general
 **solo se encuentran por los elementos**: referencias con letra, como `Y12`,
 `-KM3`, `S1`, `Q1.2` o `%I0.0`. Las palabras (`presión`) y los números solos
-(`15`) no los sacan.
+(`15`) no los sacan, salvo buscando dentro de esa carpeta o de ese PDF.
 
 - Salen como tarjetas **📖 Funcionamiento** (raya verde), como mucho 3, detrás
   de las notas de la ficha y delante de los esquemas. Al tocarlas se abre el

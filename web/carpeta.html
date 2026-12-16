@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Carpetas · archivman</title>
+  <link rel="stylesheet" href="/static/app.css" />
+  <link rel="stylesheet" href="/static/ficha.css" />
+  <script src="/static/carpeta.js" type="module"></script>
+</head>
+<body>
+  <nav id="barra">
+    <a id="volver" href="/">
+      <canvas class="icono" data-icono="atras" aria-hidden="true"></canvas>
+      <span>Buscar</span>
+    </a>
+    <span id="nombre"></span>
+  </nav>
+  <nav id="migas" aria-label="Ruta"></nav>
+  <form id="busqueda" role="search" hidden>
+    <div class="caja">
+      <canvas class="icono" data-icono="buscar" aria-hidden="true"></canvas>
+      <input id="q" name="q" type="search" autocomplete="off" autocorrect="off"
+             autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+    </div>
+  </form>
+  <p id="aviso" role="status"></p>
+  <p id="estado" role="status" aria-live="polite">Cargando…</p>
+  <ol id="resultados"></ol>
+</body>
+</html>

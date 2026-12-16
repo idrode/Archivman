@@ -100,6 +100,9 @@ pub fn router(estado: Estado) -> Router {
         .route("/ficha/{maquina}", get(pagina_ficha))
         .route("/api/lectura", get(api_lectura))
         .route("/lectura/{maquina}", get(pagina_lectura))
+        .route("/api/carpeta", get(api_carpeta))
+        .route("/carpeta", get(pagina_carpeta))
+        .route("/carpeta/{*ruta}", get(pagina_carpeta))
         .route("/pdf/{maquina}/{*archivo}", get(pdf))
         .route("/static/{*ruta}", get(estatico))
         .route("/vendor/{*ruta}", get(vendor))
@@ -282,6 +285,10 @@ struct ParamsBuscar {
     /// Solo esta máquina (carpeta o alias); vacío o ausente: todas.
     #[serde(default)]
     maquina: String,
+    /// Solo dentro de esta carpeta o de este PDF, con su ruta exacta
+    /// (`prensa15/puller`); vacío o ausente: en todo.
+    #[serde(default)]
+    dentro: String,
     /// Solo PDFs de este tipo (`electrico`...); vacío o ausente: todos.
     #[serde(default)]
     tipo: String,
@@ -384,6 +391,7 @@ async fn api_buscar(State(estado): State<Estado>, Query(p): Query<ParamsBuscar>)
         };
         let op = search::Opciones {
             maquina: carpeta.as_deref(),
+            dentro: Some(p.dentro.as_str()).filter(|d| !d.is_empty()),
             tipo,
             sinonimos: &sinonimos,
             erratas: true,
@@ -594,6 +602,52 @@ async fn api_lectura(State(estado): State<Estado>, Query(p): Query<ParamsFicha>)
         Ok(Some(RespuestaLectura {
             maquina: p.maquina,
             documentos,
+        }))
+    })
+    .await;
+    match res {
+        Ok(Ok(Some(r))) => Json(r).into_response(),
+        Ok(Ok(None)) => StatusCode::NOT_FOUND.into_response(),
+        Ok(Err(e)) => (StatusCode::SERVICE_UNAVAILABLE, format!("{e:#}")).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+/// Página para moverse por las carpetas (el contenido lo pide carpeta.js).
+async fn pagina_carpeta(cab: HeaderMap) -> Response {
+    embebido("carpeta.html", &cab)
+}
+
+#[derive(Deserialize)]
+struct ParamsCarpeta {
+    /// `prensa15/puller`; vacía: la lista de máquinas.
+    #[serde(default)]
+    ruta: String,
+}
+
+#[derive(Serialize)]
+struct RespuestaCarpeta {
+    ruta: String,
+    #[serde(flatten)]
+    contenido: search::Carpeta,
+}
+
+/// Subcarpetas y PDFs de una carpeta según el índice; solo los PDFs que
+/// siguen dentro de la carpeta de datos. 404 si la carpeta no existe.
+async fn api_carpeta(State(estado): State<Estado>, Query(p): Query<ParamsCarpeta>) -> Response {
+    let indice = estado.indice.clone();
+    let datos = estado.datos.clone();
+    let res = tokio::task::spawn_blocking(move || -> Result<Option<RespuestaCarpeta>> {
+        let Some(mut contenido) = search::contenido_carpeta(&indice, &p.ruta)? else {
+            return Ok(None);
+        };
+        let maquina = p.ruta.split('/').next().unwrap_or_default();
+        contenido
+            .pdfs
+            .retain(|d| resolver_pdf(&datos, maquina, &d.archivo).is_some());
+        Ok(Some(RespuestaCarpeta {
+            ruta: p.ruta,
+            contenido,
         }))
     })
     .await;

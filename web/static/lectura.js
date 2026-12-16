@@ -1,9 +1,10 @@
 // Documentos de funcionamiento de una máquina: /lectura/<carpeta>?q=&m=&t=
-// Lista los PDF de <máquina>/lectura/ (/api/lectura); cada uno se abre a
+// Lista los PDF de las carpetas lectura/ de la máquina (/api/lectura); cada uno se abre a
 // pantalla completa y entra en el lector desde la primera página.
 
 import { animar, icono, pintar } from "./iconos.js";
 import { abrirTarjeta, ondas } from "./movimiento.js";
+import { paramsVuelta, urlVisor, urlVuelta } from "./tarjetas.js";
 
 const params = new URLSearchParams(location.search);
 const maquina = decodeURIComponent(location.pathname.replace(/^\/lectura\//, ""));
@@ -17,26 +18,18 @@ function el(etiqueta, texto, clase) {
   return e;
 }
 
-// Volver a la misma búsqueda
-const vuelta = new URLSearchParams();
-for (const k of ["q", "m", "t"]) if (params.get(k)) vuelta.set(k, params.get(k));
-document.getElementById("volver").href = vuelta.size ? `/?${vuelta}` : "/";
+// Volver a la misma búsqueda (o a la carpeta en la que se buscaba)
+const vuelta = paramsVuelta(params);
+document.getElementById("volver").href = urlVuelta(params);
 document.getElementById("nombre").append(el("span", "Funcionamiento", "rotulo"), maquina);
 document.title = `Funcionamiento ${maquina} · archivman`;
 
-function urlVisor(d) {
-  const archivo = d.archivo.split("/").map(encodeURIComponent).join("/");
-  const p = new URLSearchParams(vuelta);
-  p.set("file", `/pdf/${encodeURIComponent(maquina)}/${archivo}`);
-  return `/vendor/pdfjs/web/viewer.html?${p}#page=1&zoom=page-width`;
-}
-
 function tarjeta(d, i) {
-  // Sin la carpeta lectura/, que es la misma en todos
-  const nombre = d.archivo.replace(/^[^/]+\//, "");
+  // Sin la carpeta lectura/, que la llevan todos (puller/lectura/x.pdf → puller/x.pdf)
+  const nombre = d.archivo.replace(/(^|\/)lecturas?\//i, "$1");
   const paginas = d.paginas === 1 ? "1 pág." : `${d.paginas} págs.`;
   const a = el("a", undefined, "resultado lectura");
-  a.href = urlVisor(d);
+  a.href = urlVisor({ maquina, archivo: d.archivo, pagina: 1 }, vuelta);
   a.addEventListener("click", (e) =>
     abrirTarjeta(a, e, [
       ["Funcionamiento", "rotulo"],
