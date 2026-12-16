@@ -32,6 +32,9 @@ Cada subcarpeta es una máquina:
         electrico.pdf
         hidraulico.pdf
         ficha.md        # opcional: alias, notas, averías conocidas
+        lectura/        # opcional: documentos de funcionamiento
+          funcionamiento.pdf
+          seguridades.pdf
 
 El índice se puede borrar y regenerar siempre. Nunca subas PDFs reales ni el
 índice a git.
@@ -218,6 +221,24 @@ referencia.
 Por ahora solo dentro del mismo PDF: una marca del hidráulico que apunta al
 eléctrico (`-Y12 eléctrico /6.2`) sale como «no está en este PDF».
 
+### Documentos de funcionamiento (`lectura/`)
+
+Los PDFs de la subcarpeta `lectura/` (o `lecturas/`) de una máquina (funcionamiento,
+seguridades…) no son esquemas: no llevan tipo ni referencias cruzadas, y
+**solo se encuentran por los elementos**: referencias con letra, como `Y12`,
+`-KM3`, `S1`, `Q1.2` o `%I0.0`. Las palabras (`presión`) y los números solos
+(`15`) no los sacan.
+
+- Salen como tarjetas **📖 Funcionamiento** (raya verde), como mucho 3, detrás
+  de las notas de la ficha y delante de los esquemas. Al tocarlas se abre el
+  PDF en esa página.
+- Las otras palabras de la consulta sirven para elegir la máquina
+  (`prensa 15 Y12`) y, si no nombran ninguna, no cuentan (`Y12 bobina`).
+- Para leerlos sin buscar: elige la máquina en el selector y toca
+  **📖 Funcionamiento**, o entra desde su ficha (`/lectura/<máquina>`).
+- `index` los lista aparte; en la terminal, `search` los marca con
+  `[funcionamiento]`.
+
 ## Web y lector
 
 - `/`: caja de búsqueda grande, busca mientras escribes; la consulta queda en
@@ -276,7 +297,8 @@ uno de 200 páginas con cinco máquinas en español y francés. `esperado.tsv` d
 en qué página está cada referencia y lo usan los tests. Aparte, en
 `tests/fixtures/cruzadas/`, uno con referencias cruzadas (hoja del cajetín
 distinta de la página, ida y vuelta de una entrada de PLC, tabla de contactos)
-para `tests/cruzadas.rs`. Se regeneran con:
+para `tests/cruzadas.rs`. No todos están en el repo: **tras clonar, genéralos
+antes de `cargo test`** con:
 
 ```sh
 python3 tests/fixtures/generar.py

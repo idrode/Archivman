@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
   <title>Ficha · archivman</title>
   <link rel="stylesheet" href="/static/app.css" />
@@ -11,10 +11,17 @@
 </head>
 <body>
   <nav id="barra">
-    <a id="volver" href="/">← Buscar</a>
+    <a id="volver" href="/">
+      <canvas class="icono" data-icono="atras" aria-hidden="true"></canvas>
+      <span>Buscar</span>
+    </a>
     <span id="nombre"></span>
   </nav>
   <p id="estado" role="status" aria-live="polite">Cargando…</p>
+  <a id="funcionamiento" class="boton" hidden>
+    <canvas class="icono" data-icono="libro" aria-hidden="true"></canvas>
+    <span>Funcionamiento</span>
+  </a>
   <article id="ficha"></article>
 </body>
 </html>

@@ -3,7 +3,8 @@
 tests/fixtures/esperado.tsv con en qué página está cada cosa.
 
 Solo usa la librería estándar y `pdftoppm` (para el PDF escaneado).
-Uso: python3 tests/fixtures/generar.py
+Uso: python3 tests/fixtures/generar.py           (todo)
+     python3 tests/fixtures/generar.py lectura   (solo tests/fixtures/lectura)
 La salida es siempre la misma (semilla fija).
 
 Cada página es una lista de líneas; una lista vacía es una página sin texto
@@ -560,6 +561,46 @@ def pdf_cruzadas() -> bytes:
     return pdf_flujos([flujo_colocado(h, alto) for h in hojas], tamano=A3_APAISADO)
 
 
+# --------------------------------------------------------------------------
+# Documentos de funcionamiento (carpeta lectura/ de cada máquina): solo se
+# buscan por los elementos. Van en su propia carpeta de datos para no tocar
+# esperado.tsv; los comprueba tests/lectura.rs.
+# --------------------------------------------------------------------------
+
+LECTURA = {
+    "prensa-15/electrico.pdf": [
+        ["Mando de bajada", "Electrovalvula bajada Y12", "Contactor -KM3"],
+        ["Seguridades", "Rele de seguridad -KA1", "Cortina -B4"],
+    ],
+    "prensa-15/lectura/funcionamiento.pdf": [
+        ["FUNCIONAMIENTO DE LA PRENSA",
+         "Al pulsar S1 se activa la electrovalvula Y12",
+         "y el cilindro baja a presion maxima."],
+        ["Ciclo de subida", "La electrovalvula Y13 sube el cilindro.",
+         "Espera de 15 segundos arriba."],
+        ["Grupo hidraulico", "La bomba arranca con la presion baja."],
+    ],
+    "prensa-15/lectura/seguridades.pdf": [
+        ["SEGURIDADES", "La cortina -B4 corta el rele -KA1",
+         "y desactiva Y12 y Y13."],
+    ],
+    "prensa-5/electrico.pdf": [
+        ["Electrovalvula Y12 del carro"],
+    ],
+    "prensa-5/Lectura/manual.pdf": [
+        ["Manual de la prensa 5", "Y12 baja el carro."],
+    ],
+}
+
+
+def fixtures_lectura() -> None:
+    for ruta, paginas in LECTURA.items():
+        destino = RAIZ / "lectura" / ruta
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_bytes(pdf([[[l] for l in p] for p in paginas]))
+        print(f"lectura/{ruta}: {len(paginas)} páginas")
+
+
 def serializar(objetos: list[bytes]) -> bytes:
     """Escribe los objetos (el 1 es el catálogo) con su tabla xref."""
     salida = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
@@ -617,6 +658,8 @@ def main() -> None:
     destino.write_bytes(pdf_cruzadas())
     print(f"{CRUZADAS}: 6 páginas con referencias cruzadas")
 
+    fixtures_lectura()
+
     with ESPERADO.open("w", encoding="utf-8") as f:
         f.write("# Generado por generar.py; no editar a mano\n")
         f.write("consulta\tmodo\tmaquina\tarchivo\tpagina\n")
@@ -626,4 +669,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    # `generar.py lectura`: solo los documentos de funcionamiento
+    if sys.argv[1:] == ["lectura"]:
+        fixtures_lectura()
+    else:
+        main()

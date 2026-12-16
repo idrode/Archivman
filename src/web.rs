@@ -15,13 +15,15 @@ use anyhow::{Context, Result};
 use axum::Router;
 use axum::body::Body;
 use axum::extract::{Path as RutaUrl, Query, Request, State};
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Json, Response};
 use axum::routing::get;
 use rust_embed::RustEmbed;
 use serde::{Deserialize, Serialize};
 use tower::ServiceExt;
+use tower_http::compression::CompressionLayer;
+use tower_http::compression::predicate::{DefaultPredicate, NotForContentType, Predicate};
 use tower_http::services::ServeFile;
 
 use crate::ficha::{self, Bloque, Ficha};
@@ -38,6 +40,10 @@ const VISOR: &str = "vendor/pdfjs/web/viewer.html";
 const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self'; \
                    script-src 'self'; frame-ancestors 'none'; base-uri 'none'; \
                    form-action 'self'";
+/// PDF.js es una versión fija (scripts/descargar-pdfjs.sh): el móvil lo
+/// guarda una semana sin preguntar. Lo nuestro se revalida siempre (ETag).
+const CACHE_VENDOR: &str = "public, max-age=604800";
+const CACHE_PROPIO: &str = "no-cache";
 
 /// Web y PDF.js, metidos en el binario al compilar.
 #[derive(RustEmbed)]
@@ -92,10 +98,17 @@ pub fn router(estado: Estado) -> Router {
         .route("/api/cruzadas", get(api_cruzadas))
         .route("/api/ficha", get(api_ficha))
         .route("/ficha/{maquina}", get(pagina_ficha))
+        .route("/api/lectura", get(api_lectura))
+        .route("/lectura/{maquina}", get(pagina_lectura))
         .route("/pdf/{maquina}/{*archivo}", get(pdf))
         .route("/static/{*ruta}", get(estatico))
         .route("/vendor/{*ruta}", get(vendor))
         .layer(middleware::from_fn(cabeceras))
+        // HTML, JS, CSS y JSON comprimidos; los PDF no (ya lo van, y se
+        // sirven por rangos)
+        .layer(CompressionLayer::new().compress_when(
+            DefaultPredicate::new().and(NotForContentType::const_new("application/pdf")),
+        ))
         .with_state(estado)
 }
 
@@ -177,10 +190,35 @@ async fn cabeceras(req: Request, next: Next) -> Response {
     resp
 }
 
-fn embebido(ruta: &str) -> Response {
+/// Archivo de la web o de PDF.js metido en el binario. Lleva un ETag (del
+/// sha256 del contenido) para que el navegador reaproveche lo que ya tiene:
+/// si coincide con `If-None-Match`, 304 sin cuerpo.
+fn embebido(ruta: &str, peticion: &HeaderMap) -> Response {
     let Some(archivo) = Web::get(ruta) else {
         return StatusCode::NOT_FOUND.into_response();
     };
+    // Débil: la compresión cambia los bytes, no el contenido
+    let hash = archivo.metadata.sha256_hash();
+    let etag = format!(
+        "W/\"{}\"",
+        hash[..12]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    );
+    // El visor lleva nuestro script inyectado: se revalida siempre
+    let cache = if ruta.starts_with("vendor/") && ruta != VISOR {
+        CACHE_VENDOR
+    } else {
+        CACHE_PROPIO
+    };
+    let comunes = [
+        (header::ETAG, etag.clone()),
+        (header::CACHE_CONTROL, cache.to_string()),
+    ];
+    if coincide_etag(peticion, &etag) {
+        return (StatusCode::NOT_MODIFIED, comunes).into_response();
+    }
     let mut cuerpo = archivo.data;
     if ruta == VISOR {
         cuerpo = Cow::Owned(inyectar_visor(&cuerpo));
@@ -192,13 +230,24 @@ fn embebido(ruta: &str) -> Response {
         tipo
     };
     (
-        [
-            (header::CONTENT_TYPE, tipo.to_string()),
-            (header::CACHE_CONTROL, "no-cache".to_string()),
-        ],
+        [(header::CONTENT_TYPE, tipo.to_string())],
+        comunes,
         Body::from(cuerpo.into_owned()),
     )
         .into_response()
+}
+
+/// ¿Trae la petición este ETag en `If-None-Match`? Comparación débil: sin
+/// fijarse en `W/` (algunos proxies lo quitan o lo ponen).
+fn coincide_etag(peticion: &HeaderMap, etag: &str) -> bool {
+    let sin_w = |e: &str| e.trim().trim_start_matches("W/").to_string();
+    let nuestro = sin_w(etag);
+    peticion
+        .get_all(header::IF_NONE_MATCH)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(','))
+        .any(|e| e.trim() == "*" || sin_w(e) == nuestro)
 }
 
 /// Añade al visor de PDF.js nuestro script (ir a la página y resaltar).
@@ -213,16 +262,16 @@ fn inyectar_visor(html: &[u8]) -> Vec<u8> {
     .into_bytes()
 }
 
-async fn inicio() -> Response {
-    embebido("index.html")
+async fn inicio(cab: HeaderMap) -> Response {
+    embebido("index.html", &cab)
 }
 
-async fn estatico(RutaUrl(ruta): RutaUrl<String>) -> Response {
-    embebido(&format!("static/{ruta}"))
+async fn estatico(RutaUrl(ruta): RutaUrl<String>, cab: HeaderMap) -> Response {
+    embebido(&format!("static/{ruta}"), &cab)
 }
 
-async fn vendor(RutaUrl(ruta): RutaUrl<String>) -> Response {
-    embebido(&format!("vendor/{ruta}"))
+async fn vendor(RutaUrl(ruta): RutaUrl<String>, cab: HeaderMap) -> Response {
+    embebido(&format!("vendor/{ruta}"), &cab)
 }
 
 #[derive(Deserialize)]
@@ -484,8 +533,8 @@ pub fn resolver_ficha(datos: &Path, maquina: &str) -> Option<PathBuf> {
 }
 
 /// Página que enseña la ficha entera (el contenido lo pide ficha.js).
-async fn pagina_ficha() -> Response {
-    embebido("ficha.html")
+async fn pagina_ficha(cab: HeaderMap) -> Response {
+    embebido("ficha.html", &cab)
 }
 
 #[derive(Deserialize)]
@@ -512,6 +561,46 @@ async fn api_ficha(State(estado): State<Estado>, Query(p): Query<ParamsFicha>) -
         })
         .into_response(),
         Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+/// Página con los documentos de funcionamiento de una máquina (la lista la
+/// pide lectura.js).
+async fn pagina_lectura(cab: HeaderMap) -> Response {
+    embebido("lectura.html", &cab)
+}
+
+#[derive(Serialize)]
+struct RespuestaLectura {
+    maquina: String,
+    documentos: Vec<search::DocLectura>,
+}
+
+/// Documentos de funcionamiento (`lectura/`) de una máquina, según el
+/// índice; solo los que siguen dentro de la carpeta de datos. 404 si la
+/// máquina no existe.
+async fn api_lectura(State(estado): State<Estado>, Query(p): Query<ParamsFicha>) -> Response {
+    let indice = estado.indice.clone();
+    let datos = estado.datos.clone();
+    let res = tokio::task::spawn_blocking(move || -> Result<Option<RespuestaLectura>> {
+        if !search::maquinas(&indice)?.contains(&p.maquina) {
+            return Ok(None);
+        }
+        let documentos = search::documentos_lectura(&indice, &p.maquina)?
+            .into_iter()
+            .filter(|d| resolver_pdf(&datos, &p.maquina, &d.archivo).is_some())
+            .collect();
+        Ok(Some(RespuestaLectura {
+            maquina: p.maquina,
+            documentos,
+        }))
+    })
+    .await;
+    match res {
+        Ok(Ok(Some(r))) => Json(r).into_response(),
+        Ok(Ok(None)) => StatusCode::NOT_FOUND.into_response(),
+        Ok(Err(e)) => (StatusCode::SERVICE_UNAVAILABLE, format!("{e:#}")).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }

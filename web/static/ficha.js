@@ -2,6 +2,9 @@
 // El servidor la da ya troceada (/api/ficha); aquí solo se pinta, siempre
 // como texto (nunca HTML de la ficha). La nota del resultado va marcada.
 
+import { animar, pintar as pintarIconos } from "./iconos.js";
+import { ondas } from "./movimiento.js";
+
 const params = new URLSearchParams(location.search);
 const maquina = decodeURIComponent(location.pathname.replace(/^\/ficha\//, ""));
 const contenedor = document.getElementById("ficha");
@@ -11,7 +14,7 @@ const estado = document.getElementById("estado");
 const vuelta = new URLSearchParams();
 for (const k of ["q", "m", "t"]) if (params.get(k)) vuelta.set(k, params.get(k));
 document.getElementById("volver").href = vuelta.size ? `/?${vuelta}` : "/";
-document.getElementById("nombre").textContent = maquina;
+document.getElementById("nombre").append(el("span", "Ficha", "rotulo"), maquina);
 document.title = `Ficha ${maquina} · archivman`;
 
 function el(etiqueta, texto, clase) {
@@ -80,5 +83,24 @@ async function cargar() {
   }
 }
 
+// «Funcionamiento» si la máquina tiene documentos en lectura/
+async function enlaceLectura() {
+  try {
+    const resp = await fetch(`/api/lectura?${new URLSearchParams({ maquina })}`);
+    if (!resp.ok) return;
+    const datos = await resp.json();
+    if (!datos.documentos.length) return;
+    const a = document.getElementById("funcionamiento");
+    a.href = `/lectura/${encodeURIComponent(maquina)}${vuelta.size ? `?${vuelta}` : ""}`;
+    a.hidden = false;
+    animar(a.querySelector("canvas.icono"), 700);
+  } catch {
+    // Sin enlace
+  }
+}
+
 window.addEventListener("hashchange", marcarElegida);
+pintarIconos();
+ondas();
 cargar();
+enlaceLectura();

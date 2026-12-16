@@ -2,12 +2,16 @@
 // la URL (?q=&m=&t=) para que "atrás" desde el lector vuelva a los mismos
 // resultados. La máquina elegida se recuerda en el móvil (localStorage).
 
+import { animar, icono, pintar } from "./iconos.js";
+import { abrirTarjeta, ondas } from "./movimiento.js";
+
 const entrada = document.getElementById("q");
 const selector = document.getElementById("maquina");
 const selectorTipo = document.getElementById("tipo");
 const aviso = document.getElementById("aviso");
 const estado = document.getElementById("estado");
 const lista = document.getElementById("resultados");
+const enlaceLectura = document.getElementById("funcionamiento");
 const RETARDO_MS = 250;
 const CLAVE_MAQUINA = "archivman.maquina";
 
@@ -19,12 +23,25 @@ const params = new URLSearchParams(location.search);
 let maquina = params.get("m") ?? localStorage.getItem(CLAVE_MAQUINA) ?? "";
 // Tipo de plano elegido (electrico, hidraulico...) o "" para todos.
 let tipo = params.get("t") ?? "";
+// Máquinas con documentos de funcionamiento (carpeta lectura/).
+const conLectura = new Set();
 
 function marcarSelectores() {
   selector.value = maquina;
   selector.classList.toggle("elegida", maquina !== "");
   selectorTipo.value = tipo;
   selectorTipo.classList.toggle("elegida", tipo !== "");
+  actualizarEnlaceLectura();
+}
+
+// «Funcionamiento»: con una máquina elegida que tenga documentos. Al
+// aparecer, su libro se abre.
+function actualizarEnlaceLectura() {
+  const estaba = !enlaceLectura.hidden;
+  enlaceLectura.hidden = !conLectura.has(maquina);
+  if (enlaceLectura.hidden) return;
+  enlaceLectura.href = `/lectura/${encodeURIComponent(maquina)}?${paramsVuelta(entrada.value)}`;
+  if (!estaba) animar(enlaceLectura.querySelector("canvas.icono"), 700);
 }
 
 function opcion(valor, texto) {
@@ -42,6 +59,7 @@ async function cargarMaquinas() {
       // Los alias de la ficha, para reconocer la máquina por otro nombre
       const texto = m.alias?.length ? `${m.carpeta} · ${m.alias.join(", ")}` : m.carpeta;
       selector.append(opcion(m.carpeta, texto));
+      if (m.lectura > 0) conLectura.add(m.carpeta);
     }
     for (const t of datos.tipos || []) selectorTipo.append(opcion(t.clave, t.nombre));
   } catch {
@@ -91,11 +109,14 @@ function etiqueta(texto, clase, titulo) {
 function tarjeta(r, q) {
   const li = document.createElement("li");
   const a = document.createElement("a");
-  a.className = r.nota ? "resultado nota" : "resultado";
+  a.className = r.nota ? "resultado nota" : r.lectura ? "resultado lectura" : "resultado";
   a.href = r.nota ? urlFicha(r, q) : urlVisor(r, q);
 
   const cab = document.createElement("div");
   cab.className = "cabecera";
+  const insignia = document.createElement("span");
+  insignia.className = "insignia";
+  insignia.append(icono(r.nota ? "nota" : r.lectura ? "libro" : "plano"));
   const maq = document.createElement("span");
   maq.className = "maquina";
   maq.textContent = r.maquina;
@@ -104,10 +125,28 @@ function tarjeta(r, q) {
   pag.textContent = r.nota ? "ficha" : `pág. ${r.pagina}`;
   // La hoja del cajetín, que es la que dicen las referencias (//127.05)
   if (r.hoja != null && !r.nota) pag.textContent += ` · hoja ${r.hoja}`;
-  cab.append(maq, pag);
+  cab.append(insignia, maq, pag);
 
   const partes = [cab];
-  if (r.titulo || r.ocr || r.tipo) {
+  if (r.lectura) {
+    // Se abre a pantalla completa antes de ir al lector
+    a.addEventListener("click", (e) =>
+      abrirTarjeta(a, e, [
+        ["Funcionamiento", "rotulo"],
+        [r.archivo.replace(/^[^/]+\//, ""), "nombre"],
+        [`${r.maquina} · pág. ${r.pagina}`, "detalle"],
+      ]),
+    );
+    const tit = document.createElement("div");
+    tit.className = "titulo";
+    tit.textContent = "Funcionamiento";
+    if (r.ocr) {
+      tit.append(
+        etiqueta("OCR", "ocr", "Página escaneada: texto leído con OCR, puede tener errores"),
+      );
+    }
+    partes.push(tit);
+  } else if (r.titulo || r.ocr || r.tipo) {
     const tit = document.createElement("div");
     tit.className = "titulo";
     tit.textContent = r.titulo || "";
@@ -161,11 +200,37 @@ function saltos(r) {
     const a = document.createElement("a");
     a.className = "salto";
     a.href = urlVisor({ ...r, pagina: m.destino, equivalentes: [] }, m.referencia);
-    a.textContent = texto;
+    a.append(icono("salto"), texto);
     a.title = `Hoja ${m.hoja}, columna ${m.columna} (pág. ${m.destino})`;
     div.append(a);
   }
   return div;
+}
+
+// Tarjetas que ya se veían: al ir escribiendo, solo entran animadas las nuevas.
+let vistas = new Set();
+const claveDe = (r) => `${r.nota ? "n" : r.lectura ? "l" : "p"}|${r.maquina}|${r.archivo}|${r.pagina}`;
+
+function mostrar(resultados, q) {
+  const ahora = new Set();
+  let nuevas = 0;
+  const elementos = resultados.map((r) => {
+    const li = tarjeta(r, q);
+    const clave = claveDe(r);
+    ahora.add(clave);
+    if (!vistas.has(clave)) {
+      li.classList.add("nueva");
+      li.style.setProperty("--i", Math.min(nuevas++, 8));
+    }
+    return li;
+  });
+  vistas = ahora;
+  lista.replaceChildren(...elementos);
+  pintar(lista);
+  // El libro de las tarjetas de funcionamiento nuevas se abre al entrar
+  for (const c of lista.querySelectorAll("li.nueva .lectura .insignia canvas")) {
+    animar(c, 800);
+  }
 }
 
 async function buscar(q) {
@@ -174,11 +239,13 @@ async function buscar(q) {
   if (maquina) url.searchParams.set("m", maquina); else url.searchParams.delete("m");
   if (tipo) url.searchParams.set("t", tipo); else url.searchParams.delete("t");
   history.replaceState(null, "", url);
+  actualizarEnlaceLectura();
 
   peticion?.abort();
   aviso.textContent = "";
   if (!q.trim()) {
     lista.replaceChildren();
+    vistas = new Set();
     estado.textContent = "";
     return;
   }
@@ -201,7 +268,7 @@ async function buscar(q) {
       .join("");
     estado.textContent =
       n === 0 ? `Sin resultados${donde}.` : n === 1 ? `1 resultado${donde}` : `${n} resultados${donde}`;
-    lista.replaceChildren(...datos.resultados.map((r) => tarjeta(r, q)));
+    mostrar(datos.resultados, q);
   } catch (e) {
     if (e.name !== "AbortError") estado.textContent = `Error: ${e.message}`;
   }
@@ -237,6 +304,8 @@ selectorTipo.addEventListener("change", () => {
 
 const inicial = params.get("q") || "";
 entrada.value = inicial;
+pintar();
+ondas();
 marcarSelectores();
 // Primero las listas: si la máquina guardada ya no existe, se busca en todas.
 cargarMaquinas().then(() => {

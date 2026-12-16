@@ -23,7 +23,8 @@ use crate::{extract, tokens};
 
 /// Campos del índice.
 pub struct Campos {
-    /// Qué es el documento: `CLASE_PAGINA`, `CLASE_NOTA` o `CLASE_FICHA`.
+    /// Qué es el documento: `CLASE_PAGINA`, `CLASE_LECTURA`, `CLASE_NOTA` o
+    /// `CLASE_FICHA`.
     pub clase: Field,
     /// Nombre de la carpeta y alias de la ficha, troceados para buscarlos
     /// (`prensa 15`, `P15`). El primero es siempre la carpeta.
@@ -52,6 +53,9 @@ pub struct Campos {
     /// vez por cada página de origen (la bobina de -KM1 la recibe de cada
     /// hoja con un contacto): pesa al buscar esa referencia.
     pub apuntada: Field,
+    /// Texto de las páginas de los documentos de funcionamiento. Aparte de
+    /// `texto`: no cuenta para las erratas ni para la nota de los esquemas.
+    pub lectura: Field,
 }
 
 /// Nombre del campo `lista` (campo rápido, se lee por nombre).
@@ -62,6 +66,22 @@ pub const CLASE_PAGINA: &str = "pagina";
 pub const CLASE_NOTA: &str = "nota";
 /// La ficha de una máquina (alias); no sale en las búsquedas.
 pub const CLASE_FICHA: &str = "ficha";
+/// Una página de un documento de funcionamiento (PDF de `<máquina>/lectura/`):
+/// solo se encuentra por los elementos (`Y12`, `-KM3`), no por palabras.
+pub const CLASE_LECTURA: &str = "lectura";
+/// Nombres de la subcarpeta de una máquina con los documentos de
+/// funcionamiento (sin distinguir mayúsculas).
+pub const CARPETAS_LECTURA: [&str; 2] = ["lectura", "lecturas"];
+
+/// ¿Es el archivo (ruta dentro de la carpeta de la máquina, con `/`) un
+/// documento de funcionamiento? Está en `lectura/` o `lecturas/`.
+pub fn es_lectura(archivo: &str) -> bool {
+    archivo.split_once('/').is_some_and(|(carpeta, _)| {
+        CARPETAS_LECTURA
+            .iter()
+            .any(|c| carpeta.eq_ignore_ascii_case(c))
+    })
+}
 
 pub fn esquema() -> (Schema, Campos) {
     let mut s = Schema::builder();
@@ -99,6 +119,7 @@ pub fn esquema() -> (Schema, Campos) {
                     .set_fieldnorms(false),
             ),
         ),
+        lectura: s.add_text_field("lectura", con_tokenizador(tokens::TEXTO)),
     };
     (s.build(), campos)
 }
@@ -146,8 +167,19 @@ pub struct CruzadasPdf {
     pub hojas_repetidas: Vec<u64>,
 }
 
+/// Documento de funcionamiento indexado.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LecturaPdf {
+    pub maquina: String,
+    pub archivo: String,
+    pub paginas: usize,
+}
+
 #[derive(Debug, Default)]
 pub struct Informe {
+    /// Documentos de funcionamiento (`lectura/`), contados también en
+    /// `pdfs` y `paginas`.
+    pub lectura: Vec<LecturaPdf>,
     pub pdfs: usize,
     pub paginas: usize,
     pub tipos: Vec<TipoPdf>,
@@ -306,6 +338,43 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                 .enumerate()
                 .map(|(i, p)| leidas.get(&(i as u64 + 1)).unwrap_or(p).as_str())
                 .collect();
+            if es_lectura(&archivo) {
+                // Sin tipo, cajetín ni referencias cruzadas: no es un esquema
+                for (i, texto) in textos.iter().copied().enumerate() {
+                    let numero = i as u64 + 1;
+                    let pagina = Pagina {
+                        maquina: maquina.clone(),
+                        archivo: archivo.clone(),
+                        pagina: numero,
+                    };
+                    let por_ocr = leidas.contains_key(&numero);
+                    if por_ocr {
+                        informe.ocr.push(pagina);
+                    } else if extract::sin_texto(texto) {
+                        informe.sin_texto.push(pagina);
+                    }
+                    let mut doc = TantivyDocument::default();
+                    doc.add_text(c.clase, CLASE_LECTURA);
+                    for nombre in nombres_maquina() {
+                        doc.add_text(c.maquina, nombre);
+                    }
+                    doc.add_text(c.carpeta, &maquina);
+                    doc.add_text(c.archivo, &archivo);
+                    doc.add_u64(c.pagina, numero);
+                    doc.add_u64(c.lista, 0);
+                    doc.add_u64(c.ocr, u64::from(por_ocr));
+                    doc.add_text(c.lectura, texto);
+                    escritor.add_document(doc)?;
+                    informe.paginas += 1;
+                }
+                informe.lectura.push(LecturaPdf {
+                    maquina: maquina.clone(),
+                    archivo,
+                    paginas: textos.len(),
+                });
+                tracing::info!("{maquina}: funcionamiento, {} páginas", paginas.len());
+                continue;
+            }
             let tipo = decidir_tipo(&maquina, &archivo, ficha.as_ref(), &textos, &mut informe);
             let cajas = cajas_de(&pdf, paginas.len(), &leidas, ocr);
             let saltos = resolver_cruzadas(&cajas, hojas);
@@ -805,6 +874,16 @@ pub fn ejecutar(datos: &Path, dir_indice: &Path, con_ocr: bool) -> Result<()> {
             t.motivo
         );
     }
+    if !informe.lectura.is_empty() {
+        println!(
+            "\nDocumentos de funcionamiento (lectura/ o lecturas/; se buscan solo por \
+             elementos: Y12, -KM3…):"
+        );
+        for l in &informe.lectura {
+            let pags = if l.paginas == 1 { "pág." } else { "págs." };
+            println!("  {}  {}  {} {pags}", l.maquina, l.archivo, l.paginas);
+        }
+    }
     imprimir_cruzadas(&informe.cruzadas);
     if !informe.fichas.is_empty() {
         println!("\nFichas:");
@@ -857,6 +936,19 @@ pub fn ejecutar(datos: &Path, dir_indice: &Path, con_ocr: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn documentos_de_funcionamiento_por_carpeta() {
+        assert!(es_lectura("lectura/funcionamiento.pdf"));
+        assert!(es_lectura("Lectura/seguridades.pdf"));
+        assert!(es_lectura("LECTURA/sub/otro.pdf"));
+        assert!(!es_lectura("lectura.pdf"));
+        assert!(!es_lectura("electrico.pdf"));
+        assert!(!es_lectura("planos/lectura/x.pdf"));
+        assert!(es_lectura("lecturas/x.pdf"));
+        assert!(es_lectura("Lecturas/x.pdf"));
+        assert!(!es_lectura("lecturas-viejas/x.pdf"));
+    }
 
     #[test]
     fn agrupa_paginas_en_tramos() {

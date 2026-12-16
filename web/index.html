@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
   <title>archivman</title>
   <link rel="stylesheet" href="/static/app.css" />
@@ -10,17 +10,30 @@
 </head>
 <body>
   <form id="formulario" role="search" action="/" method="get">
-    <input id="q" name="q" type="search" placeholder="Máquina, referencia… (-KM3, X1:15)"
-           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-           enterkeyhint="search" aria-label="Buscar" autofocus />
-    <div class="filtros">
-      <select id="maquina" name="maquina" aria-label="Máquina">
-        <option value="">Todas las máquinas</option>
-      </select>
-      <select id="tipo" name="tipo" aria-label="Tipo de plano">
-        <option value="">Todos los tipos</option>
-      </select>
+    <div class="caja">
+      <canvas class="icono" data-icono="buscar" aria-hidden="true"></canvas>
+      <input id="q" name="q" type="search" placeholder="Máquina, referencia… (-KM3, X1:15)"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+             enterkeyhint="search" aria-label="Buscar" autofocus />
     </div>
+    <div class="filtros">
+      <div class="desplegable">
+        <select id="maquina" name="maquina" aria-label="Máquina">
+          <option value="">Todas las máquinas</option>
+        </select>
+        <canvas class="icono" data-icono="abajo" aria-hidden="true"></canvas>
+      </div>
+      <div class="desplegable">
+        <select id="tipo" name="tipo" aria-label="Tipo de plano">
+          <option value="">Todos los tipos</option>
+        </select>
+        <canvas class="icono" data-icono="abajo" aria-hidden="true"></canvas>
+      </div>
+    </div>
+    <a id="funcionamiento" class="boton" hidden>
+      <canvas class="icono" data-icono="libro" aria-hidden="true"></canvas>
+      <span>Funcionamiento</span>
+    </a>
   </form>
   <p id="aviso" role="status"></p>
   <p id="estado" role="status" aria-live="polite"></p>

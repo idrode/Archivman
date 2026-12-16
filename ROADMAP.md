@@ -58,6 +58,9 @@ quedan sin tipo (tipo por PDF, no por hoja).
       por posición, hoja del cajetín → página del PDF, la hoja principal de
       una referencia primero, saltos en los resultados y marcas que se tocan
       en el lector con ↩ para volver
+- [x] Documentos de funcionamiento (`<máquina>/lectura/` o `lecturas/`): solo por elementos
+      (`Y12`, `-KM3`; ni palabras ni números solos), hasta 3 tarjetas
+      «Funcionamiento» antes de los esquemas, y página para leerlos sin buscar
 - [ ] Referencias cruzadas entre PDFs de la misma máquina (hidráulico → eléctrico)
 - [ ] Subir PDFs desde el móvil
 

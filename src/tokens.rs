@@ -308,6 +308,14 @@ fn terminos_consulta_trozo(n: &str) -> Vec<String> {
     }
 }
 
+/// ¿Es el término de consulta un elemento del esquema (`km3`, `y12`, `s1`,
+/// `q1.2`, `%q1.2`, `=a1+p2-km3`)? Una referencia con alguna letra: los
+/// números solos (`15`) y las palabras no cuentan. Es lo único que se busca
+/// en los documentos de funcionamiento.
+pub fn es_elemento(termino: &str) -> bool {
+    matches!(clasificar(termino), Clase::Referencia) && termino.chars().any(char::is_alphabetic)
+}
+
 /// Tokens de indexado: (término, rango de bytes en el texto original, posición).
 pub fn tokens_indice(texto: &str) -> Vec<Token> {
     let mut tokens = Vec::new();
@@ -580,6 +588,40 @@ mod tests {
         assert_eq!(terminos_consulta("prensa-15"), ["prensa", "15"]);
         assert_eq!(terminos_consulta("Électrovanne"), ["electrovanne"]);
         assert!(terminos_consulta(" - : ").is_empty());
+    }
+
+    #[test]
+    fn elementos_son_referencias_con_letra() {
+        let elementos = |c: &str| -> Vec<bool> {
+            terminos_consulta(c)
+                .iter()
+                .map(|t| es_elemento(t))
+                .collect()
+        };
+        for c in [
+            "-KM3",
+            "Y12",
+            "S1",
+            "Q1.2",
+            "%Q1.2",
+            "X1:15",
+            "=A1+P2-KM3",
+            "I:13.1/11",
+            "M4/EV/3A",
+        ] {
+            assert_eq!(elementos(c), [true], "{c}");
+        }
+        for c in [
+            "15",
+            "1.5",
+            "presión",
+            "électrovanne",
+            "prensa-15",
+            "I:",
+            "l/min",
+        ] {
+            assert!(elementos(c).iter().all(|e| !e), "{c}");
+        }
     }
 
     fn maquina(nombre: &str) -> Vec<(String, usize)> {

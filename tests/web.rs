@@ -439,3 +439,107 @@ async fn pdfjs_embebido_con_nuestro_script() {
         StatusCode::NOT_FOUND
     );
 }
+
+fn cabecera(r: &Resp, nombre: header::HeaderName) -> &str {
+    r.cabeceras.get(nombre).map_or("", |v| v.to_str().unwrap())
+}
+
+/// Lo que el navegador ya tiene no se vuelve a bajar: ETag y 304.
+#[tokio::test]
+async fn embebidos_con_etag_y_304() {
+    for ruta in [
+        "/",
+        "/static/app.js",
+        "/ficha/prensa-15",
+        "/vendor/pdfjs/build/pdf.worker.mjs",
+        "/vendor/pdfjs/web/viewer.html",
+    ] {
+        let r = pedir(ruta).await;
+        assert_eq!(r.estado, StatusCode::OK, "{ruta}");
+        let etag = cabecera(&r, header::ETAG).to_string();
+        assert!(etag.starts_with("W/\""), "{ruta}: {etag:?}");
+
+        let r = pedir_con(app(), ruta, &[("if-none-match", &etag)]).await;
+        assert_eq!(r.estado, StatusCode::NOT_MODIFIED, "{ruta}");
+        assert!(r.cuerpo.is_empty(), "{ruta}");
+        assert_eq!(cabecera(&r, header::ETAG), etag, "{ruta}");
+        // También sin W/ (algunos proxies lo quitan) y entre otros
+        let fuerte = etag.trim_start_matches("W/");
+        let lista = format!("\"otro\", {fuerte}");
+        let r = pedir_con(app(), ruta, &[("if-none-match", &lista)]).await;
+        assert_eq!(r.estado, StatusCode::NOT_MODIFIED, "{ruta}");
+
+        // Otro ETag: se manda entero
+        let r = pedir_con(app(), ruta, &[("if-none-match", "W/\"viejo\"")]).await;
+        assert_eq!(r.estado, StatusCode::OK, "{ruta}");
+        assert!(!r.cuerpo.is_empty(), "{ruta}");
+    }
+    // Contenidos distintos, ETag distinto
+    let a = pedir("/static/app.js").await;
+    let b = pedir("/static/visor.js").await;
+    assert_ne!(cabecera(&a, header::ETAG), cabecera(&b, header::ETAG));
+}
+
+/// PDF.js (versión fija) se guarda una semana; lo nuestro se revalida siempre.
+#[tokio::test]
+async fn cache_de_pdfjs_y_de_lo_propio() {
+    for ruta in [
+        "/vendor/pdfjs/build/pdf.mjs",
+        "/vendor/pdfjs/web/viewer.css",
+    ] {
+        let r = pedir(ruta).await;
+        assert_eq!(
+            cabecera(&r, header::CACHE_CONTROL),
+            "public, max-age=604800",
+            "{ruta}"
+        );
+    }
+    // El visor lleva nuestro script inyectado: como lo propio
+    for ruta in [
+        "/",
+        "/static/app.js",
+        "/static/iconos.js",
+        "/vendor/pdfjs/web/viewer.html",
+    ] {
+        let r = pedir(ruta).await;
+        assert_eq!(cabecera(&r, header::CACHE_CONTROL), "no-cache", "{ruta}");
+    }
+}
+
+#[tokio::test]
+async fn comprime_web_pero_no_pdfs() {
+    let gz = [("accept-encoding", "gzip")];
+    let entero = pedir("/vendor/pdfjs/build/pdf.worker.mjs").await;
+    let r = pedir_con(app(), "/vendor/pdfjs/build/pdf.worker.mjs", &gz).await;
+    assert_eq!(cabecera(&r, header::CONTENT_ENCODING), "gzip");
+    assert!(
+        r.cuerpo.len() * 3 < entero.cuerpo.len(),
+        "{} de {}",
+        r.cuerpo.len(),
+        entero.cuerpo.len()
+    );
+    for ruta in ["/", "/static/app.css", "/api/buscar?q=KM3"] {
+        let r = pedir_con(app(), ruta, &gz).await;
+        assert_eq!(cabecera(&r, header::CONTENT_ENCODING), "gzip", "{ruta}");
+    }
+    let br = pedir_con(app(), "/static/app.js", &[("accept-encoding", "br")]).await;
+    assert_eq!(cabecera(&br, header::CONTENT_ENCODING), "br");
+    // Sin pedirlo, sin comprimir
+    let r = pedir("/static/app.js").await;
+    assert_eq!(cabecera(&r, header::CONTENT_ENCODING), "");
+
+    // Los PDF van tal cual, enteros y por rangos
+    let r = pedir_con(app(), "/pdf/prensa-15/electrico.pdf", &gz).await;
+    assert_eq!(r.estado, StatusCode::OK);
+    assert_eq!(cabecera(&r, header::CONTENT_ENCODING), "");
+    assert!(r.cuerpo.starts_with(b"%PDF-"));
+    let r = pedir_con(
+        app(),
+        "/pdf/nave-norte/esquemas-nave.pdf",
+        &[("accept-encoding", "gzip, br"), ("range", "bytes=0-99")],
+    )
+    .await;
+    assert_eq!(r.estado, StatusCode::PARTIAL_CONTENT);
+    assert_eq!(cabecera(&r, header::CONTENT_ENCODING), "");
+    assert_eq!(r.cuerpo.len(), 100);
+}

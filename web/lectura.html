@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Funcionamiento · archivman</title>
+  <link rel="stylesheet" href="/static/app.css" />
+  <link rel="stylesheet" href="/static/ficha.css" />
+  <script src="/static/lectura.js" type="module"></script>
+</head>
+<body>
+  <nav id="barra">
+    <a id="volver" href="/">
+      <canvas class="icono" data-icono="atras" aria-hidden="true"></canvas>
+      <span>Buscar</span>
+    </a>
+    <span id="nombre"></span>
+  </nav>
+  <p id="estado" role="status" aria-live="polite">Cargando…</p>
+  <ol id="resultados"></ol>
+</body>
+</html>

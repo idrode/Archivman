@@ -6,9 +6,11 @@
 //!
 //! Cada palabra de la consulta se busca también con sus sinónimos y, si no
 //! sale en ningún plano, con la palabra más parecida que sí sale (erratas).
-//! Las notas de las fichas que coinciden van antes que las páginas.
+//! Las notas de las fichas que coinciden van antes que las páginas, y
+//! detrás de ellas unas pocas páginas de los documentos de funcionamiento
+//! (`lectura/`), que solo se encuentran por los elementos buscados.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::IsTerminal;
 use std::path::Path;
 
@@ -23,7 +25,7 @@ use tantivy::{DocId, Index, Score, Searcher, SegmentReader, TantivyDocument, Ter
 
 use crate::cruzadas::Marca;
 use crate::erratas;
-use crate::index::{self, CLASE_FICHA, CLASE_NOTA, CLASE_PAGINA, Campos};
+use crate::index::{self, CLASE_FICHA, CLASE_LECTURA, CLASE_NOTA, CLASE_PAGINA, Campos};
 use crate::sinonimos::Sinonimos;
 use crate::tipos::Tipo;
 use crate::tokens;
@@ -43,6 +45,8 @@ const FACTOR_LISTA: f32 = 0.25;
 /// (1 página: 0,45; 2: 0,62; 6: 0,83, por el idf), así que hace falta.
 const PESO_APUNTADA: f32 = 8.0;
 const MAX_FRAGMENTO: usize = 160;
+/// Tarjetas de funcionamiento como mucho por búsqueda: no tapan los esquemas.
+pub const MAX_LECTURA: usize = 3;
 
 /// Trozo del fragmento de contexto; `resaltado` si es lo que se buscó.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -66,6 +70,8 @@ pub struct Resultado {
     pub saltos: Vec<Marca>,
     /// Nota de la ficha de la máquina (avería conocida, aviso...).
     pub nota: bool,
+    /// Página de un documento de funcionamiento (`lectura/`).
+    pub lectura: bool,
     /// Título de la hoja según el cajetín, o sección de la nota, si lo hay.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub titulo: Option<String>,
@@ -113,6 +119,15 @@ pub struct Opciones<'a> {
 pub struct Maquina {
     pub carpeta: String,
     pub alias: Vec<String>,
+    /// Documentos de funcionamiento (`lectura/`) que tiene.
+    pub lectura: usize,
+}
+
+/// Documento de funcionamiento de una máquina.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct DocLectura {
+    pub archivo: String,
+    pub paginas: u64,
 }
 
 pub fn abrir(dir_indice: &Path) -> Result<Index> {
@@ -214,12 +229,49 @@ pub fn maquinas_con_alias(dir_indice: &Path) -> Result<Vec<Maquina>> {
             .collect();
         alias.insert(carpeta, lista);
     }
+    let mut lectura: HashMap<String, BTreeSet<String>> = HashMap::new();
+    for direccion in buscador.search(&lectura_de(&campos, None), &DocSetCollector)? {
+        let doc: TantivyDocument = buscador.doc(direccion)?;
+        lectura
+            .entry(texto_de(&doc, campos.carpeta))
+            .or_default()
+            .insert(texto_de(&doc, campos.archivo));
+    }
     Ok(terminos_de_campo(&buscador, campos.carpeta)?
         .into_iter()
         .map(|carpeta| Maquina {
             alias: alias.remove(&carpeta).unwrap_or_default(),
+            lectura: lectura.get(&carpeta).map_or(0, BTreeSet::len),
             carpeta,
         })
+        .collect())
+}
+
+/// Páginas de documentos de funcionamiento, de una máquina o de todas.
+fn lectura_de(campos: &Campos, carpeta: Option<&str>) -> BooleanQuery {
+    let mut q = vec![filtro(campos.clase, CLASE_LECTURA)];
+    if let Some(c) = carpeta {
+        q.push(filtro(campos.carpeta, c));
+    }
+    BooleanQuery::new(q)
+}
+
+/// Documentos de funcionamiento de una máquina (nombre exacto de la
+/// carpeta), por archivo, con su número de páginas.
+pub fn documentos_lectura(dir_indice: &Path, carpeta: &str) -> Result<Vec<DocLectura>> {
+    let indice = abrir(dir_indice)?;
+    let (_, campos) = index::esquema();
+    let buscador = indice.reader()?.searcher();
+    let mut paginas: BTreeMap<String, u64> = BTreeMap::new();
+    for direccion in buscador.search(&lectura_de(&campos, Some(carpeta)), &DocSetCollector)? {
+        let doc: TantivyDocument = buscador.doc(direccion)?;
+        let n = u64_de(&doc, campos.pagina).unwrap_or_default();
+        let max = paginas.entry(texto_de(&doc, campos.archivo)).or_default();
+        *max = (*max).max(n);
+    }
+    Ok(paginas
+        .into_iter()
+        .map(|(archivo, paginas)| DocLectura { archivo, paginas })
         .collect())
 }
 
@@ -369,6 +421,48 @@ fn construir_consulta(
     Ok(Box::new(BooleanQuery::new(partes)))
 }
 
+/// Consulta de los documentos de funcionamiento: solo cuentan los elementos
+/// (`Y12`, `-KM3`; ver `tokens::es_elemento`), que tienen que salir todos en
+/// la página. Las demás palabras de la consulta valen si nombran una máquina
+/// (`prensa 15 Y12`) y se ignoran si no (`Y12 bobina`). Sin elementos, None.
+fn consulta_lectura(
+    buscador: &Searcher,
+    campos: &Campos,
+    grupos: &[Vec<String>],
+    filtros: Vec<(Occur, Box<dyn Query>)>,
+) -> Result<Option<Box<dyn Query>>> {
+    let mut partes: Vec<(Occur, Box<dyn Query>)> = Vec::new();
+    let mut elementos = 0;
+    for grupo in grupos {
+        if tokens::es_elemento(&grupo[0]) {
+            elementos += 1;
+            let alguno = grupo.iter().map(|t| termino(campos.lectura, t)).collect();
+            partes.push((Occur::Must, Box::new(BooleanQuery::union(alguno))));
+            continue;
+        }
+        let mut de_maquina: Vec<Box<dyn Query>> = Vec::new();
+        for t in grupo {
+            if buscador.doc_freq(&Term::from_field_text(campos.maquina, t))? > 0 {
+                de_maquina.push(termino(campos.maquina, t));
+            }
+        }
+        if !de_maquina.is_empty() {
+            partes.push((
+                Occur::Must,
+                Box::new(ConstScoreQuery::new(
+                    Box::new(BooleanQuery::union(de_maquina)),
+                    0.0,
+                )),
+            ));
+        }
+    }
+    if elementos == 0 {
+        return Ok(None);
+    }
+    partes.extend(filtros);
+    Ok(Some(Box::new(BooleanQuery::new(partes))))
+}
+
 /// ¿Sale el término en algún documento (texto, título o máquina)?
 fn existe(buscador: &Searcher, campos: &Campos, t: &str) -> Result<bool> {
     for campo in [campos.texto, campos.titulo, campos.maquina] {
@@ -514,7 +608,23 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
     // Notas de las fichas: solo si lo buscado sale en la propia nota
     let q_notas = construir_consulta(&buscador, &campos, &grupos, filtros(CLASE_NOTA), true)?;
     let notas = buscador.search(&*q_notas, &TopDocs::with_limit(op.limite).order_by_score())?;
-    let mut resultados = recoger(&buscador, &campos, &*q_notas, notas, &marcar)?;
+    let mut resultados = recoger(&buscador, &campos, campos.texto, &*q_notas, notas, &marcar)?;
+
+    // Documentos de funcionamiento: unos pocos, por los elementos buscados
+    let quedan = op.limite.saturating_sub(resultados.len()).min(MAX_LECTURA);
+    if quedan > 0
+        && let Some(q) = consulta_lectura(&buscador, &campos, &grupos, filtros(CLASE_LECTURA))?
+    {
+        let lectura = buscador.search(&*q, &TopDocs::with_limit(quedan).order_by_score())?;
+        resultados.extend(recoger(
+            &buscador,
+            &campos,
+            campos.lectura,
+            &*q,
+            lectura,
+            &marcar,
+        )?);
+    }
 
     let mut f_paginas = filtros(CLASE_PAGINA);
     if let Some(t) = op.tipo {
@@ -535,7 +645,14 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
             }
         });
         let paginas = buscador.search(&*q_paginas, &recolector)?;
-        resultados.extend(recoger(&buscador, &campos, &*q_paginas, paginas, &marcar)?);
+        resultados.extend(recoger(
+            &buscador,
+            &campos,
+            campos.texto,
+            &*q_paginas,
+            paginas,
+            &marcar,
+        )?);
     }
     Ok(Busqueda {
         resultados,
@@ -582,21 +699,24 @@ fn u64_de(doc: &TantivyDocument, campo: Field) -> Option<u64> {
 }
 
 /// Convierte los documentos encontrados en resultados, de mayor a menor
-/// nota (empates: por máquina, archivo y página).
+/// nota (empates: por máquina, archivo y página). `campo_texto`: de dónde se
+/// saca el fragmento (`texto`, o `lectura` en los documentos de funcionamiento).
 fn recoger(
     buscador: &Searcher,
     campos: &Campos,
+    campo_texto: Field,
     query: &dyn Query,
     mejores: Vec<(Score, tantivy::DocAddress)>,
     marcar: &Resaltar,
 ) -> Result<Vec<Resultado>> {
     let otros = marcar.otros;
-    let mut generador = SnippetGenerator::create(buscador, query, campos.texto)?;
+    let mut generador = SnippetGenerator::create(buscador, query, campo_texto)?;
     generador.set_max_num_chars(MAX_FRAGMENTO);
     let mut resultados = Vec::with_capacity(mejores.len());
     for (puntuacion, direccion) in mejores {
         let doc: TantivyDocument = buscador.doc(direccion)?;
-        let texto = texto_de(&doc, campos.texto);
+        let texto = texto_de(&doc, campo_texto);
+        let clase = texto_de(&doc, campos.clase);
         let titulo = Some(texto_de(&doc, campos.titulo)).filter(|t| !t.is_empty());
         let equivalentes = if otros.is_empty() {
             Vec::new()
@@ -611,7 +731,8 @@ fn recoger(
         };
         resultados.push(Resultado {
             maquina: texto_de(&doc, campos.maquina),
-            nota: texto_de(&doc, campos.clase) == CLASE_NOTA,
+            nota: clase == CLASE_NOTA,
+            lectura: clase == CLASE_LECTURA,
             titulo,
             tipo: Tipo::de_clave(&texto_de(&doc, campos.tipo)).map(Tipo::nombre),
             ocr: doc.get_first(campos.ocr).and_then(|v| v.as_u64()) == Some(1),
@@ -720,6 +841,13 @@ pub fn cabecera(r: &Resultado) -> String {
         .map_or(String::new(), |t| format!(" · {t}"));
     if r.nota {
         return format!("{} · ficha · nota {}{titulo}", r.maquina, r.pagina);
+    }
+    if r.lectura {
+        let ocr = if r.ocr { " · OCR" } else { "" };
+        return format!(
+            "{} · {} · pág. {}{ocr} [funcionamiento]",
+            r.maquina, r.archivo, r.pagina
+        );
     }
     let tipo = r.tipo.map_or(String::new(), |t| format!(" [{t}]"));
     let ocr = if r.ocr { " · OCR" } else { "" };
