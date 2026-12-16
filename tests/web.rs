@@ -237,6 +237,13 @@ async fn api_notas_sinonimos_y_erratas() {
             .get("aviso")
             .is_none()
     );
+    // Trozos: lo que contiene lo escrito, para elegir
+    let v = pedir("/api/buscar?q=cilind").await.json();
+    assert_eq!(v["parciales"][0]["escrita"], "cilind", "{v}");
+    assert_eq!(v["parciales"][0]["encontradas"][0], "cilindro", "{v}");
+    let v = pedir("/api/buscar?q=cilindro").await.json();
+    assert!(v.get("parciales").is_none());
+    assert_eq!(pedir("/static/parciales.js").await.estado, StatusCode::OK);
 }
 
 #[tokio::test]

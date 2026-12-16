@@ -6,6 +6,8 @@
 // La barra es nuestra y va fija abajo, al alcance del pulgar: la de PDF.js
 // no cabe en un móvil y no hay que depender de ella para moverse.
 
+import { pintarParciales } from "./parciales.js";
+
 const app = window.PDFViewerApplication;
 
 // Sin panel lateral al abrir, aunque el PDF lo pida (/PageMode /UseOutlines o
@@ -458,13 +460,13 @@ function avisar(texto) {
 
 // --- Buscar dentro de este PDF --------------------------------------------
 // Busca en el índice, no con la búsqueda de PDF.js: mismas reglas que la
-// general (referencias enteras, acentos, sinónimos, erratas) y también en las
+// general (referencias, trozos, acentos, sinónimos, erratas) y también en las
 // páginas escaneadas. Da la lista de páginas; al tocar una se va a ella con
 // lo buscado resaltado, y ↩ vuelve a donde se estaba.
 
 const RETARDO_MS = 250;
 const MAX_PAGINAS = 200; // el máximo que da el servidor
-let panel = null; // {caja, entrada, estado, lista}
+let panel = null; // {caja, entrada, parciales, estado, lista}
 let temporizadorBusqueda = null;
 let peticion = null;
 
@@ -514,12 +516,20 @@ function crearPanel() {
   });
   formulario.append(entrada, boton("archivmanCerrar", "✕", "Cerrar", cerrarBuscador));
 
+  const parciales = document.createElement("div");
   const estado = document.createElement("p");
   estado.setAttribute("role", "status");
   const lista = document.createElement("ol");
-  caja.append(formulario, estado, lista);
+  caja.append(formulario, parciales, estado, lista);
   document.body.append(caja);
-  return { caja, entrada, estado, lista };
+  return { caja, entrada, parciales, estado, lista };
+}
+
+// Al tocar una de las referencias que contienen lo escrito.
+function elegirParcial(q) {
+  clearTimeout(temporizadorBusqueda);
+  panel.entrada.value = q;
+  buscarEnPdf();
 }
 
 function abrirBuscador() {
@@ -538,6 +548,7 @@ async function buscarEnPdf() {
   const texto = panel.entrada.value;
   peticion?.abort();
   if (!texto.trim()) {
+    panel.parciales.replaceChildren();
     panel.lista.replaceChildren();
     panel.estado.textContent = "";
     return;
@@ -552,6 +563,7 @@ async function buscarEnPdf() {
   try {
     const resp = await fetch(`/api/buscar?${p}`, { signal: peticion.signal });
     const datos = await resp.json();
+    pintarParciales(panel.parciales, datos.parciales, texto, elegirParcial);
     const n = datos.resultados.length;
     const cuantas =
       n === 0

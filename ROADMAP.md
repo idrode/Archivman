@@ -65,6 +65,8 @@ quedan sin tipo (tipo por PDF, no por hoja).
       se busca, página `/carpeta/…` para entrar en ellas y abrir los PDFs
       enteros, búsqueda dentro de una carpeta (web y `-c`) y dentro de un PDF
       (lupa del lector), y los manuales detrás de los esquemas
+- [x] Búsqueda por trozos mientras se escribe (`KM3` → `11KM3`, `11Q` →
+      `11QM0`, `bom` → `bomba`) cuando lo escrito no sale entero
 - [ ] Referencias cruzadas entre PDFs de la misma máquina (hidráulico → eléctrico)
 - [ ] Subir PDFs desde el móvil
 

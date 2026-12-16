@@ -5,28 +5,34 @@
 //! interpretan como exclusión, campo u operador.
 //!
 //! Cada palabra de la consulta se busca también con sus sinónimos y, si no
-//! sale en ningún plano, con la palabra más parecida que sí sale (erratas).
+//! sale en ningún plano, con los términos que la contienen (trozos: `KM3` por
+//! `11KM3`) o, si no hay, con la palabra más parecida que sí sale (erratas).
 //! Las notas de las fichas que coinciden van antes que las páginas, y
 //! detrás de ellas unas pocas páginas de los documentos de funcionamiento
 //! (`lectura/`), que solo se encuentran por los elementos buscados.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::IsTerminal;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use tantivy::collector::{DocSetCollector, TopDocs};
 use tantivy::query::{
-    BooleanQuery, BoostQuery, ConstScoreQuery, Occur, PhraseQuery, Query, TermQuery,
+    BooleanQuery, BoostQuery, ConstScoreQuery, DisjunctionMaxQuery, Occur, PhraseQuery, Query,
+    TermQuery,
 };
 use tantivy::schema::{Field, IndexRecordOption, Value};
 use tantivy::snippet::SnippetGenerator;
-use tantivy::{DocId, Index, Score, Searcher, SegmentReader, TantivyDocument, Term};
+use tantivy::{
+    DocAddress, DocId, DocSet, Index, Score, Searcher, SegmentReader, TERMINATED, TantivyDocument,
+    Term,
+};
 
 use crate::cruzadas::Marca;
 use crate::erratas;
 use crate::index::{self, CLASE_FICHA, CLASE_LECTURA, CLASE_NOTA, CLASE_PAGINA, CLASE_PDF, Campos};
-use crate::sinonimos::Sinonimos;
+use crate::parciales::{self, Encaje};
+use crate::sinonimos::{self, Sinonimos};
 use crate::tipos::Tipo;
 use crate::tokens;
 
@@ -47,6 +53,14 @@ const PESO_APUNTADA: f32 = 8.0;
 const MAX_FRAGMENTO: usize = 160;
 /// Tarjetas de funcionamiento como mucho por búsqueda: no tapan los esquemas.
 pub const MAX_LECTURA: usize = 3;
+/// Términos que se buscan como mucho por un trozo (los de más páginas): con
+/// una sola letra escrita pueden ser miles.
+const MAX_PARCIALES: usize = 200;
+/// De ellos, los que se enseñan para elegir.
+const MAX_ENSENADOS: usize = 12;
+/// Con más términos que estos, el trozo es muy corto para enseñar los saltos
+/// de cada página (saldrían casi todos).
+const MAX_PARA_SALTOS: usize = 5;
 
 /// Trozo del fragmento de contexto; `resaltado` si es lo que se buscó.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -96,10 +110,22 @@ pub struct Correccion {
     pub buscada: String,
 }
 
+/// Trozo escrito que no sale entero en los planos y lo que lo contiene.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Parcial {
+    pub escrita: String,
+    /// Las que salen en más páginas, por orden (`9KM1`, `11KM3`, `11KM12`).
+    pub encontradas: Vec<String>,
+    /// Cuántas más hay.
+    pub mas: usize,
+}
+
 #[derive(Debug)]
 pub struct Busqueda {
     pub resultados: Vec<Resultado>,
     pub correcciones: Vec<Correccion>,
+    /// Vacío si no hay resultados.
+    pub parciales: Vec<Parcial>,
 }
 
 /// Cómo buscar.
@@ -114,6 +140,8 @@ pub struct Opciones<'a> {
     pub sinonimos: &'a Sinonimos,
     /// Corregir palabras que no salen en ningún plano.
     pub erratas: bool,
+    /// Buscar por trozos lo que no sale entero (`KM3` por `11KM3`).
+    pub parciales: bool,
     pub limite: usize,
 }
 
@@ -537,7 +565,9 @@ fn construir_consulta(
         partes.push((
             Occur::Should,
             Box::new(BoostQuery::new(
-                termino(campos.apuntada, &grupo[0]),
+                Box::new(DisjunctionMaxQuery::new(
+                    grupo.iter().map(|t| termino(campos.apuntada, t)).collect(),
+                )),
                 PESO_APUNTADA,
             )),
         ));
@@ -651,16 +681,254 @@ fn diccionario(buscador: &Searcher, donde: &[Field]) -> Result<HashMap<String, u
     Ok(palabras)
 }
 
-/// Términos de cada palabra de la consulta: ella misma o su corrección,
-/// y sus sinónimos. `donde`: campos en los que se mira si una palabra existe.
-fn grupos_de(
+/// Dónde se busca, para saber si lo escrito sale entero ahí: que lo tenga
+/// otra máquina no quita de buscarlo por trozos en esta.
+struct Alcance {
+    /// Campos en los que se busca.
+    campos: Vec<Field>,
+    /// Páginas de los planos. Los manuales no cuentan (en el del variador hay
+    /// un KM1 de ejemplo que no es el de la máquina) salvo que no haya más.
+    planos: HashSet<DocAddress>,
+    /// Todas las páginas y las notas de las fichas.
+    todo: HashSet<DocAddress>,
+}
+
+impl Alcance {
+    /// `filtros`: los de la búsqueda para una clase de documento.
+    fn nuevo(
+        buscador: &Searcher,
+        campos: &Campos,
+        op: &Opciones,
+        solo_lectura: bool,
+        nombres: Nombres,
+        filtros: impl Fn(&str) -> Vec<(Occur, Box<dyn Query>)>,
+    ) -> Result<Self> {
+        let documentos = |clase: &str, extra: Option<(Occur, Box<dyn Query>)>| {
+            let mut f = filtros(clase);
+            f.extend(extra);
+            buscador.search(&BooleanQuery::new(f), &DocSetCollector)
+        };
+        let texto = if solo_lectura {
+            campos.lectura
+        } else {
+            campos.texto
+        };
+        let mut donde = vec![texto, campos.titulo];
+        if nombres != Nombres::NoCuentan {
+            donde.extend([campos.maquina, campos.subcarpetas]);
+        }
+        if solo_lectura {
+            let paginas = documentos(CLASE_LECTURA, None)?;
+            return Ok(Self {
+                campos: donde,
+                planos: paginas.clone(),
+                todo: paginas,
+            });
+        }
+        let del_tipo = |t: Tipo| filtro(campos.tipo, t.clave());
+        let paginas = documentos(CLASE_PAGINA, op.tipo.map(del_tipo))?;
+        let mut planos = paginas.clone();
+        if op.tipo.is_none() {
+            let manuales = documentos(CLASE_PAGINA, Some(del_tipo(Tipo::Manual)))?;
+            planos.retain(|d| !manuales.contains(d));
+            if planos.is_empty() {
+                planos = manuales;
+            }
+        }
+        let mut todo = paginas;
+        todo.extend(documentos(CLASE_NOTA, None)?);
+        Ok(Self {
+            campos: donde,
+            planos,
+            todo,
+        })
+    }
+
+    /// ¿Sale el término, entero, en alguno de esos documentos?
+    fn sale(&self, buscador: &Searcher, documentos: &HashSet<DocAddress>, t: &str) -> Result<bool> {
+        for (n, segmento) in buscador.segment_readers().iter().enumerate() {
+            for campo in &self.campos {
+                let term = Term::from_field_text(*campo, t);
+                let invertido = segmento.inverted_index(*campo)?;
+                let Some(mut paginas) = invertido.read_postings(&term, IndexRecordOption::Basic)?
+                else {
+                    continue;
+                };
+                while paginas.doc() != TERMINATED {
+                    if documentos.contains(&DocAddress::new(n as u32, paginas.doc())) {
+                        return Ok(true);
+                    }
+                    paginas.advance();
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    /// Términos que contienen lo escrito (ver `parciales::encaje`), los que
+    /// salen en más páginas primero. Nada si alguno de `grupo` (lo escrito y
+    /// sus sinónimos) ya sale entero en los planos.
+    fn parciales(&self, buscador: &Searcher, grupo: &[String]) -> Result<Vec<String>> {
+        let escrito = grupo[0].as_str();
+        let mut documentos = &self.todo;
+        for t in grupo {
+            if self.sale(buscador, &self.planos, t)? {
+                return Ok(Vec::new());
+            }
+            if self.sale(buscador, &self.todo, t)? {
+                // Una palabra se entiende igual en un manual o en una nota;
+                // una referencia hay que buscarla en los planos
+                if sinonimos::es_palabra(t) {
+                    return Ok(Vec::new());
+                }
+                documentos = &self.planos;
+            }
+        }
+        let mut hallados: HashMap<String, (Encaje, usize)> = HashMap::new();
+        for (n, segmento) in buscador.segment_readers().iter().enumerate() {
+            for campo in &self.campos {
+                let invertido = segmento.inverted_index(*campo)?;
+                let mut terminos = invertido.terms().stream()?;
+                while terminos.advance() {
+                    let Ok(t) = std::str::from_utf8(terminos.key()) else {
+                        continue;
+                    };
+                    let Some(encaje) = parciales::encaje(escrito, t) else {
+                        continue;
+                    };
+                    let mut paginas = invertido
+                        .read_postings_from_terminfo(terminos.value(), IndexRecordOption::Basic)?;
+                    let mut veces = 0;
+                    while paginas.doc() != TERMINATED {
+                        if documentos.contains(&DocAddress::new(n as u32, paginas.doc())) {
+                            veces += 1;
+                        }
+                        paginas.advance();
+                    }
+                    if veces > 0 {
+                        hallados.entry(t.to_string()).or_insert((encaje, 0)).1 += veces;
+                    }
+                }
+            }
+        }
+        // Con el número completo, si hay alguno: KM3 da 11KM3 y no 11KM30
+        let mejor = hallados.values().map(|(e, _)| *e).min();
+        hallados.retain(|_, (e, _)| Some(*e) == mejor);
+        // 11KM3:A1 se indexa también como 11KM3: con el corto basta
+        let mut salida: Vec<(&String, usize)> = hallados
+            .iter()
+            .filter(|(t, _)| {
+                !tokens::tokens_indice(t)
+                    .iter()
+                    .any(|v| v.text != **t && hallados.contains_key(&v.text))
+            })
+            .map(|(t, (_, veces))| (t, *veces))
+            .collect();
+        salida.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+        Ok(salida.into_iter().map(|(t, _)| t.clone()).collect())
+    }
+}
+
+/// Orden con los números por su valor: `9KM1`, `11KM3`, `11KM12`.
+fn clave_orden(t: &str) -> Vec<(u64, String)> {
+    let mut partes = Vec::new();
+    let mut resto = t;
+    while !resto.is_empty() {
+        let letras = resto
+            .find(|c: char| c.is_ascii_digit())
+            .unwrap_or(resto.len());
+        if letras > 0 {
+            partes.push((u64::MAX, resto[..letras].to_string()));
+            resto = &resto[letras..];
+        }
+        let cifras = resto
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(resto.len());
+        if cifras > 0 {
+            let valor = resto[..cifras].parse().unwrap_or(u64::MAX);
+            partes.push((valor, resto[..cifras].to_string()));
+            resto = &resto[cifras..];
+        }
+    }
+    partes
+}
+
+/// Lo que se enseña de un trozo: las referencias, en mayúsculas.
+fn parcial(escrito: &str, terminos: &[String]) -> Parcial {
+    let mut elegidos: Vec<&String> = terminos.iter().take(MAX_ENSENADOS).collect();
+    elegidos.sort_by_cached_key(|t| clave_orden(t));
+    let es_referencia = |t: &str| t.chars().any(|c| c.is_ascii_digit());
+    let mostrar = |t: &str| {
+        if es_referencia(t) {
+            t.to_uppercase()
+        } else {
+            t.to_string()
+        }
+    };
+    let referencias = elegidos.iter().all(|t| es_referencia(t));
+    Parcial {
+        escrita: if referencias {
+            escrito.to_uppercase()
+        } else {
+            mostrar(escrito)
+        },
+        mas: terminos.len() - elegidos.len(),
+        encontradas: elegidos.into_iter().map(|t| mostrar(t)).collect(),
+    }
+}
+
+/// Los trozos, con solo lo que lleva a algún resultado: con `bomba KM3`, los
+/// KM3 que están en una hoja con bomba. Nada si no hay resultados.
+fn parciales_con_resultado(
+    trozos: &[(String, Vec<String>)],
+    palabras: usize,
+    resultados: &[Resultado],
+) -> Vec<Parcial> {
+    if resultados.is_empty() {
+        return Vec::new();
+    }
+    let salen: HashSet<&String> = resultados.iter().flat_map(|r| &r.equivalentes).collect();
+    trozos
+        .iter()
+        .map(|(escrito, hallados)| {
+            let mut utiles = hallados.clone();
+            if palabras > 1 {
+                utiles.retain(|t| salen.contains(t));
+            }
+            // Los nombres de máquina y de carpeta no están en la página
+            if utiles.is_empty() {
+                utiles.clone_from(hallados);
+            }
+            parcial(escrito, &utiles)
+        })
+        .collect()
+}
+
+/// Lo que se busca en lugar de la consulta tal cual.
+struct Interpretada {
+    /// Por cada palabra, los términos que valen (el primero, el principal).
+    grupos: Vec<Vec<String>>,
+    correcciones: Vec<Correccion>,
+    /// Cada trozo y los términos que lo contienen, los de más páginas primero.
+    trozos: Vec<(String, Vec<String>)>,
+    /// Términos de trozos muy cortos: no eligen saltos.
+    sin_saltos: BTreeSet<String>,
+}
+
+/// Términos de cada palabra de la consulta: ella misma, las que la contienen
+/// o su corrección, y sus sinónimos. `donde`: campos en los que se mira si una
+/// palabra existe. `alcance`: None si no se busca por trozos.
+fn interpretar(
     buscador: &Searcher,
     donde: &[Field],
     terminos: &[String],
     op: &Opciones,
-) -> Result<(Vec<Vec<String>>, Vec<Correccion>)> {
+    alcance: Option<&Alcance>,
+) -> Result<Interpretada> {
     let mut grupos = Vec::new();
     let mut correcciones = Vec::new();
+    let mut trozos = Vec::new();
+    let mut sin_saltos = BTreeSet::new();
     let mut dicc: Option<HashMap<String, u64>> = None;
     for t in terminos {
         let con_sinonimos = |t: &str| {
@@ -668,7 +936,19 @@ fn grupos_de(
             g.extend(op.sinonimos.de(t).iter().cloned());
             g
         };
-        let grupo = con_sinonimos(t);
+        let mut grupo = con_sinonimos(t);
+        if let Some(a) = alcance {
+            let hallados = a.parciales(buscador, &grupo)?;
+            if !hallados.is_empty() {
+                if hallados.len() > MAX_PARA_SALTOS {
+                    sin_saltos.extend(hallados.iter().cloned());
+                }
+                grupo.extend(hallados.iter().take(MAX_PARCIALES).cloned());
+                trozos.push((t.clone(), hallados));
+                grupos.push(grupo);
+                continue;
+            }
+        }
         let mut alguno_existe = false;
         for g in &grupo {
             if existe(buscador, donde, g)? {
@@ -692,7 +972,12 @@ fn grupos_de(
         }
         grupos.push(grupo);
     }
-    Ok((grupos, correcciones))
+    Ok(Interpretada {
+        grupos,
+        correcciones,
+        trozos,
+        sin_saltos,
+    })
 }
 
 fn texto_de(doc: &TantivyDocument, campo: Field) -> String {
@@ -702,14 +987,14 @@ fn texto_de(doc: &TantivyDocument, campo: Field) -> String {
         .to_string()
 }
 
-/// Busca en todas las máquinas, sin sinónimos ni erratas.
+/// Busca en todas las máquinas, sin sinónimos, trozos ni erratas.
 pub fn buscar(dir_indice: &Path, consulta: &str, limite: usize) -> Result<Vec<Resultado>> {
     buscar_en(dir_indice, consulta, None, limite)
 }
 
 /// Busca solo en una máquina (`maquina` es el nombre exacto de la carpeta,
 /// por ejemplo el que da `resolver_maquina`), o en todas si es None. Sin
-/// sinónimos ni erratas.
+/// sinónimos, trozos ni erratas.
 pub fn buscar_en(
     dir_indice: &Path,
     consulta: &str,
@@ -723,6 +1008,7 @@ pub fn buscar_en(
         tipo: None,
         sinonimos: &ninguno,
         erratas: false,
+        parciales: false,
         limite,
     };
     Ok(buscar_con(dir_indice, consulta, &op)?.resultados)
@@ -762,22 +1048,7 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
     if solo_lectura {
         donde.push(campos.lectura);
     }
-    let (grupos, correcciones) = grupos_de(&buscador, &donde, &terminos, op)?;
-    // Lo que se busca en lugar de lo escrito: se resalta si sale en la página
-    let otros: BTreeSet<&str> = grupos
-        .iter()
-        .zip(&terminos)
-        .flat_map(|(g, t)| g.iter().filter(move |x| *x != t))
-        .map(String::as_str)
-        .collect();
-    // Todo lo que se busca: para elegir los saltos de cada página
-    let buscados: BTreeSet<&str> = grupos.iter().flatten().map(String::as_str).collect();
-    let marcar = Resaltar {
-        otros: &otros,
-        buscados: &buscados,
-    };
-
-    let filtros = |clase| {
+    let filtros = |clase: &str| {
         let mut f = vec![filtro(campos.clase, clase)];
         if let Some(m) = op.maquina {
             f.push(filtro(campos.carpeta, m));
@@ -786,6 +1057,34 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
             f.push(filtro(campos.dentro, d));
         }
         f
+    };
+    let alcance = op
+        .parciales
+        .then(|| Alcance::nuevo(&buscador, &campos, op, solo_lectura, nombres, filtros))
+        .transpose()?;
+    let Interpretada {
+        grupos,
+        correcciones,
+        trozos,
+        sin_saltos,
+    } = interpretar(&buscador, &donde, &terminos, op, alcance.as_ref())?;
+    // Lo que se busca en lugar de lo escrito: se resalta si sale en la página
+    let otros: BTreeSet<&str> = grupos
+        .iter()
+        .zip(&terminos)
+        .flat_map(|(g, t)| g.iter().filter(move |x| *x != t))
+        .map(String::as_str)
+        .collect();
+    // Todo lo que se busca: para elegir los saltos de cada página
+    let buscados: BTreeSet<&str> = grupos
+        .iter()
+        .flatten()
+        .filter(|t| !sin_saltos.contains(*t) || terminos.contains(t))
+        .map(String::as_str)
+        .collect();
+    let marcar = Resaltar {
+        otros: &otros,
+        buscados: &buscados,
     };
 
     if solo_lectura {
@@ -798,8 +1097,10 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
             nombres,
         )?;
         let paginas = buscador.search(&*q, &TopDocs::with_limit(op.limite).order_by_score())?;
+        let resultados = recoger(&buscador, &campos, campos.lectura, &*q, paginas, &marcar)?;
         return Ok(Busqueda {
-            resultados: recoger(&buscador, &campos, campos.lectura, &*q, paginas, &marcar)?,
+            parciales: parciales_con_resultado(&trozos, grupos.len(), &resultados),
+            resultados,
             correcciones,
         });
     }
@@ -882,6 +1183,7 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
         )?);
     }
     Ok(Busqueda {
+        parciales: parciales_con_resultado(&trozos, grupos.len(), &resultados),
         resultados,
         correcciones,
     })
@@ -1116,6 +1418,19 @@ pub fn aviso_correcciones(correcciones: &[Correccion]) -> Option<String> {
     ))
 }
 
+/// Aviso de un trozo: «KM3» no sale entero; resultados para 11KM3, 12KM3.
+pub fn aviso_parcial(p: &Parcial) -> String {
+    let mas = match p.mas {
+        0 => String::new(),
+        n => format!(" y {n} más"),
+    };
+    format!(
+        "«{}» no sale entero en los planos; resultados para {}{mas}.",
+        p.escrita,
+        p.encontradas.join(", ")
+    )
+}
+
 /// Ejecuta el subcomando `search` e imprime los resultados.
 pub fn ejecutar(
     dir_indice: &Path,
@@ -1139,14 +1454,19 @@ pub fn ejecutar(
         tipo,
         sinonimos: &sinonimos,
         erratas: true,
+        parciales: true,
         limite,
     };
     let Busqueda {
         resultados,
         correcciones,
+        parciales,
     } = buscar_con(dir_indice, consulta, &op)?;
     if let Some(aviso) = aviso_correcciones(&correcciones) {
         println!("{aviso}\n");
+    }
+    for p in &parciales {
+        println!("{}\n", aviso_parcial(p));
     }
     if resultados.is_empty() {
         let mut donde = Vec::new();

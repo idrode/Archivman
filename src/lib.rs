@@ -7,6 +7,7 @@ pub mod ficha;
 pub mod hojas;
 pub mod index;
 pub mod ocr;
+pub mod parciales;
 pub mod search;
 pub mod sinonimos;
 pub mod tipos;

@@ -50,6 +50,7 @@ fn buscar(consulta: &str) -> Vec<Resultado> {
         tipo: None,
         sinonimos: &sinonimos,
         erratas: true,
+        parciales: true,
         limite: 20,
     };
     search::buscar_con(&fijo().indice, consulta, &op)

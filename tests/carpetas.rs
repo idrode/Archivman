@@ -49,6 +49,7 @@ fn buscar(consulta: &str, dentro: Option<&str>, tipo: Option<Tipo>) -> Busqueda 
         tipo,
         sinonimos: &sinonimos,
         erratas: true,
+        parciales: true,
         limite: 100,
     };
     search::buscar_con(&fijo().indice, consulta, &op).unwrap()
@@ -119,8 +120,10 @@ fn dentro_de_un_pdf() {
         ordenadas(&buscar("P0304", Some(VARIADOR), None)),
         [format!("{VARIADOR}#1")]
     );
-    // Mismas reglas: referencias enteras, acentos y erratas
-    assert!(claves(&buscar("P030", Some(VARIADOR), None)).is_empty());
+    // Mismas reglas: trozos, acentos y erratas
+    let b = buscar("P030", Some(VARIADOR), None);
+    assert_eq!(claves(&b), [format!("{VARIADOR}#1")]);
+    assert_eq!(b.parciales[0].encontradas, ["P0304"]);
     assert_eq!(
         claves(&buscar("códigos", Some(VARIADOR), None)),
         [format!("{VARIADOR}#3")]

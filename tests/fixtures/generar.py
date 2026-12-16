@@ -6,6 +6,7 @@ Solo usa la librería estándar y `pdftoppm` (para el PDF escaneado).
 Uso: python3 tests/fixtures/generar.py           (todo)
      python3 tests/fixtures/generar.py lectura   (solo tests/fixtures/lectura)
      python3 tests/fixtures/generar.py carpetas  (solo tests/fixtures/carpetas)
+     python3 tests/fixtures/generar.py parciales (solo tests/fixtures/parciales)
 La salida es siempre la misma (semilla fija).
 
 Cada página es una lista de líneas; una lista vacía es una página sin texto
@@ -628,6 +629,27 @@ CARPETAS = {
 }
 
 
+# --------------------------------------------------------------------------
+# Referencias con el número de hoja delante (11KM3: hoja 11) en una máquina y
+# sin él en otra, para la búsqueda por trozos (tests/parciales.rs).
+# --------------------------------------------------------------------------
+
+PARCIALES = {
+    "linea-4/electrico.pdf": [
+        ["Disyuntor general", "Disyuntor 11QM0", "Contactor -11KM3"],
+        ["Motor de la bomba", "Contactor -12KM3:A1", "Contactor -12KM30"],
+        ["Maniobra", "Rele 13KA12", "Sonda 13B1"],
+    ],
+    # El KM3 del manual es un ejemplo, no el de la máquina
+    "linea-4/variadores/manual.pdf": [
+        ["Esquema tipico", "Contactor de linea KM3"],
+    ],
+    "torno-2/electrico.pdf": [
+        ["Cuadro del torno", "Contactor -KM3"],
+    ],
+}
+
+
 def escribir_sueltos(carpeta: str, pdfs: dict[str, list[list[str]]]) -> None:
     """PDFs de una carpeta de datos aparte (no salen en esperado.tsv)."""
     for ruta, paginas in pdfs.items():
@@ -643,6 +665,10 @@ def fixtures_lectura() -> None:
 
 def fixtures_carpetas() -> None:
     escribir_sueltos("carpetas", CARPETAS)
+
+
+def fixtures_parciales() -> None:
+    escribir_sueltos("parciales", PARCIALES)
 
 
 def serializar(objetos: list[bytes]) -> bytes:
@@ -704,6 +730,7 @@ def main() -> None:
 
     fixtures_lectura()
     fixtures_carpetas()
+    fixtures_parciales()
 
     with ESPERADO.open("w", encoding="utf-8") as f:
         f.write("# Generado por generar.py; no editar a mano\n")
@@ -716,10 +743,12 @@ def main() -> None:
 if __name__ == "__main__":
     import sys
 
-    # `lectura` o `carpetas`: solo esa carpeta de datos
+    # `lectura`, `carpetas` o `parciales`: solo esa carpeta de datos
     if sys.argv[1:] == ["lectura"]:
         fixtures_lectura()
     elif sys.argv[1:] == ["carpetas"]:
         fixtures_carpetas()
+    elif sys.argv[1:] == ["parciales"]:
+        fixtures_parciales()
     else:
         main()

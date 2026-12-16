@@ -80,6 +80,18 @@ que ya sea un índice.
 - Sinónimos en español, francés, inglés e italiano: `bomba` encuentra también
   `pump`, `pompe` y `pompa`. En el lector se
   resalta lo que se encontró de verdad (`pump`). Nunca en referencias.
+- **Por trozos**: hay resultados desde el principio y se afinan al seguir
+  escribiendo: `11` → `11Q` → `11QM` → `11QM0`. Lo que sale entero en los planos se
+  busca exacto; si no, se busca lo que lo contiene y se enseña para elegir:
+  - `KM3` encuentra `11KM3` y `12KM3` (con el número de hoja delante), no
+    `12KM30`; `KM`, todos los contactores; `bom`, `bomba`.
+  - `KA1` encuentra `13KA12` si no hay ningún `KA1` completo.
+  - `M3` no encuentra `KM3` (es otro aparato). Un número solo que no sale como
+    tal encuentra las referencias que empiezan por él (`11` → `11KM3`), nunca
+    un borne (`X1:11`).
+  - «Entero» se mira donde se busca: la máquina, la carpeta, el PDF o el tipo
+    elegidos. Que otra máquina tenga un `KM3` no tapa los `11KM3` de esta, ni
+    tampoco el de ejemplo de un manual.
 - Erratas: si una palabra no sale en ningún plano, se busca la más parecida y
   se avisa: «Sin «cilimdro»; resultados para «cilindro»». Solo palabras de
   letras de 5 o más: 1 letra mal con 5 a 7 letras, 2 con 8 o más. Nunca en
@@ -174,7 +186,9 @@ Las etiquetas del cajetín y las palabras de lista están en
 `~/.config/archivman/hojas.txt`, edítalo y vuelve a ejecutar `archivman index`.
 El informe de `index` dice cuántas hojas tienen título y cuántas son listas.
 
-| En el PDF | Se encuentra con | Nunca con |
+Referencias enteras (lo que no sale entero se busca [por trozos](#cómo-se-busca)):
+
+| En el PDF | Se encuentra con | No es lo mismo que |
 |---|---|---|
 | `-KM3` | `KM3`, `-KM3` | `KM30` |
 | `X1:15` | `X1:15`, `X1` | `15`, `X1:150` |
@@ -245,7 +259,7 @@ que hagan falta, sin configurar nada:
   arriba busca solo en esa carpeta y las que tiene dentro.
 - **Lupa del lector**: busca dentro del PDF abierto y da la lista de páginas.
   Vale también en los escaneados con OCR.
-- Las dos siguen las reglas de la búsqueda general: referencias enteras,
+- Las dos siguen las reglas de la búsqueda general: referencias, trozos,
   acentos, sinónimos y erratas.
 - Los **manuales** (tipo manual) salen detrás de los esquemas, para no taparlos.
 - `ficha.md` es una por máquina, en su carpeta. Si dos PDFs se llaman igual,

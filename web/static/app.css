@@ -195,6 +195,32 @@ canvas.icono {
   font-weight: 600;
 }
 #aviso:empty { display: none; }
+
+/* Lo que contiene el trozo escrito: una fila que se desliza, para no empujar
+   los resultados bajo el teclado */
+.parcial {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+.parcial span { flex: none; color: var(--suave); font-size: 14px; }
+.parcial button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--tarjeta);
+  color: var(--acento);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
 #estado {
   margin: 6px 20px 10px;
   color: var(--suave);

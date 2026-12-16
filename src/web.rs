@@ -28,7 +28,7 @@ use tower_http::services::ServeFile;
 
 use crate::ficha::{self, Bloque, Ficha};
 use crate::ocr::{self, Ocr};
-use crate::search::{self, Correccion, Maquina, Resultado};
+use crate::search::{self, Correccion, Maquina, Parcial, Resultado};
 use crate::sinonimos::Sinonimos;
 use crate::tokens;
 
@@ -354,6 +354,9 @@ struct RespuestaBuscar {
     /// «Sin X; resultados para Y», listo para enseñar.
     #[serde(skip_serializing_if = "Option::is_none")]
     aviso: Option<String>,
+    /// Trozos de referencias o palabras y lo que los contiene (`KM3`: `11KM3`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    parciales: Vec<Parcial>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
 }
@@ -366,6 +369,7 @@ async fn api_buscar(State(estado): State<Estado>, Query(p): Query<ParamsBuscar>)
     let vacia = RespuestaBuscar {
         resultados: vec![],
         correcciones: vec![],
+        parciales: vec![],
         aviso: None,
         error: None,
     };
@@ -395,6 +399,7 @@ async fn api_buscar(State(estado): State<Estado>, Query(p): Query<ParamsBuscar>)
             tipo,
             sinonimos: &sinonimos,
             erratas: true,
+            parciales: true,
             limite,
         };
         search::buscar_con(&indice, &q, &op)
@@ -405,6 +410,7 @@ async fn api_buscar(State(estado): State<Estado>, Query(p): Query<ParamsBuscar>)
             aviso: search::aviso_correcciones(&b.correcciones),
             resultados: b.resultados,
             correcciones: b.correcciones,
+            parciales: b.parciales,
             error: None,
         })
         .into_response(),

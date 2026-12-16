@@ -5,6 +5,7 @@
 
 import { pintar } from "./iconos.js";
 import { ondas } from "./movimiento.js";
+import { pintarParciales } from "./parciales.js";
 import { Resultados, cabecera, codificarRuta, el, urlVisor } from "./tarjetas.js";
 
 const RETARDO_MS = 250;
@@ -20,6 +21,7 @@ const maquina = partes[0];
 const entrada = document.getElementById("q");
 const formulario = document.getElementById("busqueda");
 const aviso = document.getElementById("aviso");
+const parciales = document.getElementById("parciales");
 const estado = document.getElementById("estado");
 const lista = document.getElementById("resultados");
 const resultados = new Resultados(lista);
@@ -82,6 +84,7 @@ function tarjetaPdf(d) {
 
 function mostrarContenido() {
   resultados.limpiar();
+  parciales.replaceChildren();
   aviso.textContent = "";
   if (!contenido) return;
   const tarjetas = [
@@ -98,6 +101,13 @@ function mostrarContenido() {
     }),
   );
   pintar(lista);
+}
+
+// Al tocar una de las referencias que contienen lo escrito.
+function elegir(q) {
+  clearTimeout(temporizador);
+  entrada.value = q;
+  buscar(q);
 }
 
 async function buscar(q) {
@@ -119,6 +129,7 @@ async function buscar(q) {
       signal: peticion.signal,
     });
     const datos = await resp.json();
+    pintarParciales(parciales, datos.parciales, q, elegir);
     if (datos.error) {
       resultados.limpiar();
       estado.textContent = datos.error;

@@ -505,6 +505,7 @@ fn opciones(sinonimos: &Sinonimos) -> Opciones<'_> {
         tipo: None,
         sinonimos,
         erratas: false,
+        parciales: false,
         limite: 10_000,
     }
 }

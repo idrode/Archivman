@@ -4,12 +4,14 @@
 
 import { animar, pintar } from "./iconos.js";
 import { ondas } from "./movimiento.js";
+import { pintarParciales } from "./parciales.js";
 import { Resultados } from "./tarjetas.js";
 
 const entrada = document.getElementById("q");
 const selector = document.getElementById("maquina");
 const selectorTipo = document.getElementById("tipo");
 const aviso = document.getElementById("aviso");
+const parciales = document.getElementById("parciales");
 const estado = document.getElementById("estado");
 const enlaceLectura = document.getElementById("funcionamiento");
 const enlaceCarpetas = document.getElementById("carpetas");
@@ -79,6 +81,13 @@ async function cargarMaquinas() {
   marcarSelectores();
 }
 
+// Al tocar una de las referencias que contienen lo escrito.
+function elegir(q) {
+  clearTimeout(temporizador);
+  entrada.value = q;
+  buscar(q);
+}
+
 // Para volver a la misma búsqueda desde el lector o la ficha.
 function paramsVuelta() {
   const p = new URLSearchParams();
@@ -98,6 +107,7 @@ async function buscar(q) {
   peticion?.abort();
   aviso.textContent = "";
   if (!q.trim()) {
+    parciales.replaceChildren();
     resultados.limpiar();
     estado.textContent = "";
     return;
@@ -109,6 +119,7 @@ async function buscar(q) {
       signal: peticion.signal,
     });
     const datos = await resp.json();
+    pintarParciales(parciales, datos.parciales, q, elegir);
     if (datos.error) {
       resultados.limpiar();
       estado.textContent = datos.error;
