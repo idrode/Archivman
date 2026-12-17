@@ -73,6 +73,16 @@ const DIBUJOS = {
     c.lineTo(14.5, 14);
     c.lineTo(16, 14);
   },
+  // Hoja de cálculo: rejilla con su cabecera
+  tabla(c) {
+    c.rect(4, 5, 16, 14);
+    c.moveTo(4, 9.5);
+    c.lineTo(20, 9.5);
+    c.moveTo(4, 14.25);
+    c.lineTo(20, 14.25);
+    c.moveTo(10, 9.5);
+    c.lineTo(10, 19);
+  },
   carpeta(c) {
     c.moveTo(3.5, 17.5);
     c.lineTo(3.5, 6.5);

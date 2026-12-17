@@ -1,12 +1,12 @@
 // Carpetas: /carpeta (las máquinas) y /carpeta/prensa15/puller?q=
-// Sin consulta, enseña las subcarpetas y los PDFs; cada PDF se abre entero
-// desde la primera página. Al escribir, busca dentro de la carpeta y de sus
+// Sin consulta, enseña las subcarpetas, los PDFs y las hojas de cálculo; cada
+// uno se abre entero, desde el principio. Al escribir, busca dentro de la carpeta y de sus
 // subcarpetas, con las mismas reglas que la búsqueda general.
 
 import { pintar } from "./iconos.js";
 import { ondas } from "./movimiento.js";
 import { pintarParciales } from "./parciales.js";
-import { Resultados, cabecera, codificarRuta, el, urlVisor } from "./tarjetas.js";
+import { Resultados, cabecera, codificarRuta, el, urlTabla, urlVisor } from "./tarjetas.js";
 
 const RETARDO_MS = 250;
 const ruta = location.pathname
@@ -61,7 +61,14 @@ function cabeceraPagina() {
 function tarjetaCarpeta(c) {
   const a = el("a", undefined, "resultado carpeta");
   a.href = urlCarpeta(ruta ? `${ruta}/${c.nombre}` : c.nombre);
-  a.append(cabecera("carpeta", c.nombre, cuantos(c.pdfs, "PDF", "PDF")));
+  a.append(cabecera("carpeta", c.nombre, cuantos(c.pdfs, "archivo", "archivos")));
+  return a;
+}
+
+function tarjetaTabla(d) {
+  const a = el("a", undefined, "resultado tabla");
+  a.href = urlTabla({ maquina, archivo: d.archivo }, new URLSearchParams({ c: ruta }));
+  a.append(cabecera("tabla", d.nombre, cuantos(d.paginas, "fila", "filas")));
   return a;
 }
 
@@ -89,9 +96,9 @@ function mostrarContenido() {
   if (!contenido) return;
   const tarjetas = [
     ...contenido.subcarpetas.map(tarjetaCarpeta),
-    ...contenido.pdfs.map(tarjetaPdf),
+    ...contenido.pdfs.map((d) => (d.tabla ? tarjetaTabla(d) : tarjetaPdf(d))),
   ];
-  estado.textContent = tarjetas.length ? "" : "No hay ningún PDF.";
+  estado.textContent = tarjetas.length ? "" : "No hay ningún archivo.";
   lista.replaceChildren(
     ...tarjetas.map((a, i) => {
       const li = el("li", undefined, "nueva");

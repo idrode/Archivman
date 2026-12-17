@@ -67,6 +67,9 @@ quedan sin tipo (tipo por PDF, no por hoja).
       (lupa del lector), y los manuales detrás de los esquemas
 - [x] Búsqueda por trozos mientras se escribe (`KM3` → `11KM3`, `11Q` →
       `11QM0`, `bom` → `bomba`) cuando lo escrito no sale entero
+- [x] Hojas de cálculo (`.xlsx`, `.xls`, `.ods`…): cada fila es un resultado
+      con la cabecera de sus columnas, hasta 3 delante de los esquemas, y
+      página `/tabla/…` para verlas con la fila marcada
 - [ ] Referencias cruzadas entre PDFs de la misma máquina (hidráulico → eléctrico)
 - [ ] Subir PDFs desde el móvil
 

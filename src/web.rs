@@ -2,11 +2,12 @@
 //!
 //! Seguridad:
 //! - Solo escucha en 127.0.0.1; se expone con `tailscale serve`, nunca `funnel`.
-//! - Solo sirve PDFs que, resueltos de verdad (sin `..` ni enlaces), estén
-//!   dentro de la carpeta de datos.
+//! - Solo sirve PDFs y hojas de cálculo que, resueltos de verdad (sin `..` ni
+//!   enlaces), estén dentro de la carpeta de datos.
 //! - Solo acepta Host local o de la tailnet (*.ts.net): evita DNS rebinding.
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
@@ -30,7 +31,7 @@ use crate::ficha::{self, Bloque, Ficha};
 use crate::ocr::{self, Ocr};
 use crate::search::{self, Correccion, Maquina, Parcial, Resultado};
 use crate::sinonimos::Sinonimos;
-use crate::tokens;
+use crate::{tablas, tokens};
 
 /// Solo se escucha en local; se expone con `tailscale serve`, nunca con `funnel`.
 const DIRECCION: Ipv4Addr = Ipv4Addr::LOCALHOST;
@@ -103,6 +104,8 @@ pub fn router(estado: Estado) -> Router {
         .route("/api/carpeta", get(api_carpeta))
         .route("/carpeta", get(pagina_carpeta))
         .route("/carpeta/{*ruta}", get(pagina_carpeta))
+        .route("/api/tabla", get(api_tabla))
+        .route("/tabla/{maquina}/{*archivo}", get(pagina_tabla))
         .route("/pdf/{maquina}/{*archivo}", get(pdf))
         .route("/static/{*ruta}", get(estatico))
         .route("/vendor/{*ruta}", get(vendor))
@@ -541,6 +544,102 @@ pub fn resolver_pdf(datos: &Path, maquina: &str, archivo: &str) -> Option<PathBu
     resolver_en_datos(datos, maquina, archivo)
 }
 
+/// Ruta segura a una hoja de cálculo dentro de la carpeta de datos, o None.
+pub fn resolver_tabla(datos: &Path, maquina: &str, archivo: &str) -> Option<PathBuf> {
+    if !tablas::es_tabla(archivo) {
+        return None;
+    }
+    resolver_en_datos(datos, maquina, archivo)
+}
+
+/// Página que enseña una hoja de cálculo (el contenido lo pide tabla.js).
+async fn pagina_tabla(cab: HeaderMap) -> Response {
+    embebido("tabla.html", &cab)
+}
+
+#[derive(Deserialize)]
+struct ParamsTabla {
+    maquina: String,
+    archivo: String,
+    /// Nombre de la hoja; vacío o desconocido: la primera que tenga filas.
+    #[serde(default)]
+    hoja: String,
+    /// Lo que se buscó, para marcarlo.
+    #[serde(default)]
+    q: String,
+    /// Lo que se encontró en su lugar (sinónimos, erratas, trozos).
+    #[serde(default)]
+    e: String,
+}
+
+#[derive(Serialize)]
+struct FilaWeb {
+    n: u64,
+    cabecera: bool,
+    celdas: Vec<String>,
+    /// Columnas (desde 0) con lo buscado.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    marcas: Vec<usize>,
+}
+
+#[derive(Serialize)]
+struct RespuestaTabla {
+    /// Nombres de todas las hojas con algo escrito, en orden.
+    hojas: Vec<String>,
+    /// La que se enseña; vacío si no hay ninguna.
+    hoja: String,
+    filas: Vec<FilaWeb>,
+}
+
+/// Una hoja de un libro, leída del archivo, con lo buscado marcado.
+async fn api_tabla(State(estado): State<Estado>, Query(p): Query<ParamsTabla>) -> Response {
+    let Some(ruta) = resolver_tabla(&estado.datos, &p.maquina, &p.archivo) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let res = tokio::task::spawn_blocking(move || -> Result<RespuestaTabla> {
+        let mut hojas = tablas::leer(&ruta)?;
+        hojas.retain(|h| !h.filas.is_empty());
+        let nombres: Vec<String> = hojas.iter().map(|h| h.nombre.clone()).collect();
+        let i = nombres.iter().position(|n| *n == p.hoja).unwrap_or(0);
+        let Some(hoja) = hojas.into_iter().nth(i) else {
+            return Ok(RespuestaTabla {
+                hojas: nombres,
+                hoja: String::new(),
+                filas: Vec::new(),
+            });
+        };
+        let terminos =
+            |t: &str| -> BTreeSet<String> { tokens::terminos_consulta(t).into_iter().collect() };
+        let contexto: BTreeSet<String> = std::iter::once(p.maquina.as_str())
+            .chain(p.archivo.split('/').rev().skip(1))
+            .flat_map(tokens::tokens_maquina)
+            .map(|t| t.text)
+            .collect();
+        let marcas = tablas::marcas(&hoja, &terminos(&p.q), &terminos(&p.e), &contexto);
+        Ok(RespuestaTabla {
+            hojas: nombres,
+            hoja: hoja.nombre,
+            filas: hoja
+                .filas
+                .into_iter()
+                .zip(marcas)
+                .map(|(f, marcas)| FilaWeb {
+                    n: f.n,
+                    cabecera: f.cabecera,
+                    celdas: f.celdas,
+                    marcas,
+                })
+                .collect(),
+        })
+    })
+    .await;
+    match res {
+        Ok(Ok(r)) => Json(r).into_response(),
+        Ok(Err(e)) => (StatusCode::UNPROCESSABLE_ENTITY, format!("{e:#}")).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
 /// Ruta segura a la `ficha.md` de una máquina, o None.
 pub fn resolver_ficha(datos: &Path, maquina: &str) -> Option<PathBuf> {
     resolver_en_datos(datos, maquina, ficha::NOMBRE)
@@ -638,8 +737,8 @@ struct RespuestaCarpeta {
     contenido: search::Carpeta,
 }
 
-/// Subcarpetas y PDFs de una carpeta según el índice; solo los PDFs que
-/// siguen dentro de la carpeta de datos. 404 si la carpeta no existe.
+/// Subcarpetas, PDFs y hojas de cálculo de una carpeta según el índice; solo
+/// los archivos que siguen dentro de la carpeta de datos. 404 si la carpeta no existe.
 async fn api_carpeta(State(estado): State<Estado>, Query(p): Query<ParamsCarpeta>) -> Response {
     let indice = estado.indice.clone();
     let datos = estado.datos.clone();
@@ -648,9 +747,14 @@ async fn api_carpeta(State(estado): State<Estado>, Query(p): Query<ParamsCarpeta
             return Ok(None);
         };
         let maquina = p.ruta.split('/').next().unwrap_or_default();
-        contenido
-            .pdfs
-            .retain(|d| resolver_pdf(&datos, maquina, &d.archivo).is_some());
+        contenido.pdfs.retain(|d| {
+            let resolver = if d.tabla {
+                resolver_tabla
+            } else {
+                resolver_pdf
+            };
+            resolver(&datos, maquina, &d.archivo).is_some()
+        });
         Ok(Some(RespuestaCarpeta {
             ruta: p.ruta,
             contenido,

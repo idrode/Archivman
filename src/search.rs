@@ -30,9 +30,13 @@ use tantivy::{
 
 use crate::cruzadas::Marca;
 use crate::erratas;
-use crate::index::{self, CLASE_FICHA, CLASE_LECTURA, CLASE_NOTA, CLASE_PAGINA, CLASE_PDF, Campos};
+use crate::index::{
+    self, CLASE_FICHA, CLASE_FILA, CLASE_LECTURA, CLASE_NOTA, CLASE_PAGINA, CLASE_PDF, CLASE_TABLA,
+    Campos, FilaGuardada,
+};
 use crate::parciales::{self, Encaje};
 use crate::sinonimos::{self, Sinonimos};
+use crate::tablas;
 use crate::tipos::Tipo;
 use crate::tokens;
 
@@ -53,6 +57,13 @@ const PESO_APUNTADA: f32 = 8.0;
 const MAX_FRAGMENTO: usize = 160;
 /// Tarjetas de funcionamiento como mucho por búsqueda: no tapan los esquemas.
 pub const MAX_LECTURA: usize = 3;
+/// Filas de hojas de cálculo como mucho delante de los esquemas. Si lo
+/// buscado no sale en ningún esquema, no hay tope.
+pub const MAX_FILAS: usize = 3;
+/// Largo del contexto de una fila; las celdas con lo buscado van siempre.
+const MAX_FILA: usize = 240;
+/// Largo de cada celda sin nada de lo buscado.
+const MAX_CELDA: usize = 80;
 /// Términos que se buscan como mucho por un trozo (los de más páginas): con
 /// una sola letra escrita pueden ser miles.
 const MAX_PARCIALES: usize = 200;
@@ -72,10 +83,13 @@ pub struct Trozo {
 #[derive(Debug, serde::Serialize)]
 pub struct Resultado {
     pub maquina: String,
-    /// Archivo del PDF, o `ficha.md` en las notas.
+    /// Archivo del PDF o de la hoja de cálculo, o `ficha.md` en las notas.
     pub archivo: String,
-    /// Página del PDF, o número de la nota en la ficha.
+    /// Página del PDF, número de la nota en la ficha o de la fila en la tabla.
     pub pagina: u64,
+    /// En las filas de una hoja de cálculo, el nombre de la hoja.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tabla: Option<String>,
     /// Número de hoja del cajetín, si se ha leído.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hoja: Option<u64>,
@@ -154,21 +168,24 @@ pub struct Maquina {
     pub lectura: usize,
 }
 
-/// Subcarpeta con PDFs (suyos o de las carpetas que tiene dentro).
+/// Subcarpeta con archivos (suyos o de las carpetas que tiene dentro).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Subcarpeta {
     pub nombre: String,
-    /// PDFs que hay dentro, a cualquier nivel.
+    /// PDFs y hojas de cálculo que hay dentro, a cualquier nivel.
     pub pdfs: usize,
 }
 
-/// PDF que está directamente en una carpeta.
+/// PDF u hoja de cálculo que está directamente en una carpeta.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct PdfCarpeta {
     pub nombre: String,
     /// Ruta dentro de la carpeta de la máquina.
     pub archivo: String,
+    /// Páginas, o filas si es una hoja de cálculo.
     pub paginas: u64,
+    /// Hoja de cálculo.
+    pub tabla: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tipo: Option<&'static str>,
     /// Documento de funcionamiento (`lectura/`).
@@ -380,13 +397,17 @@ pub fn resolver_maquina(dir_indice: &Path, nombre: &str) -> Result<String> {
 }
 
 /// Contenido de una carpeta (`prensa15/puller`, ruta exacta) según el índice;
-/// con la ruta vacía, las máquinas. None si no existe o es un PDF.
+/// con la ruta vacía, las máquinas. None si no existe o es un archivo.
 pub fn contenido_carpeta(dir_indice: &Path, ruta: &str) -> Result<Option<Carpeta>> {
     let indice = abrir(dir_indice)?;
     let (_, campos) = index::esquema();
     let buscador = indice.reader()?.searcher();
     let maquinas = terminos_de_campo(&buscador, campos.carpeta)?;
-    let mut filtros = vec![filtro(campos.clase, CLASE_PDF)];
+    let archivos = BooleanQuery::union(vec![
+        termino(campos.clase, CLASE_PDF),
+        termino(campos.clase, CLASE_TABLA),
+    ]);
+    let mut filtros: Vec<(Occur, Box<dyn Query>)> = vec![(Occur::Must, Box::new(archivos))];
     let mut subcarpetas: BTreeMap<String, usize> = BTreeMap::new();
     let mut prefijo = String::new();
     if ruta.is_empty() {
@@ -411,6 +432,7 @@ pub fn contenido_carpeta(dir_indice: &Path, ruta: &str) -> Result<Option<Carpeta
                 nombre: resto.to_string(),
                 paginas: u64_de(&doc, campos.pagina).unwrap_or_default(),
                 tipo: Tipo::de_clave(&texto_de(&doc, campos.tipo)).map(Tipo::nombre),
+                tabla: tablas::es_tabla(&archivo),
                 lectura: index::es_lectura(&archivo),
                 archivo,
             });
@@ -461,7 +483,7 @@ pub fn resolver_carpeta(dir_indice: &Path, escrita: &str) -> Result<String> {
         [una] => Ok((*una).to_string()),
         [] => {
             let carpetas: Vec<&str> = de_la_maquina()
-                .filter(|r| !es_pdf(r))
+                .filter(|r| !es_pdf(r) && !tablas::es_tabla(r))
                 .map(String::as_str)
                 .collect();
             if carpetas.is_empty() {
@@ -526,8 +548,8 @@ fn filtro(campo: Field, valor: &str) -> (Occur, Box<dyn Query>) {
 enum Nombres {
     /// Vale como si estuviera en la página: `prensa 15` da todas las suyas.
     Valen,
-    /// Vale, pero alguna palabra tiene que estar en la página. En las notas y
-    /// dentro de una carpeta, donde todo lleva ya su nombre.
+    /// Vale, pero alguna palabra tiene que estar en la página. En las notas,
+    /// en las tablas y dentro de una carpeta, donde todo lleva ya su nombre.
     NoBastan,
     /// Solo cuenta lo que pone en la página (dentro de un PDF).
     NoCuentan,
@@ -536,9 +558,10 @@ enum Nombres {
 /// Construye la consulta. `grupos`: por cada palabra de la consulta, los
 /// términos que valen (el primero es el principal; los demás, sinónimos).
 /// Todos los grupos son obligatorios (en el texto, en el título o, según
-/// `nombres`, en el nombre de la máquina o de las subcarpetas), con un extra
-/// si están en el título y otro si los principales aparecen como frase.
-/// `campo_texto`: `texto`, o `lectura` en los documentos de funcionamiento.
+/// `nombres`, en el nombre de la máquina o de las subcarpetas o en la cabecera
+/// de una tabla), con un extra si están en el título y otro si los principales
+/// aparecen como frase. `campo_texto`: `texto`, `lectura` en los documentos de
+/// funcionamiento o `celdas` en las tablas.
 fn construir_consulta(
     buscador: &Searcher,
     campos: &Campos,
@@ -555,6 +578,9 @@ fn construir_consulta(
             if nombres != Nombres::NoCuentan {
                 alguno.push(termino(campos.maquina, t));
                 alguno.push(termino(campos.subcarpetas, t));
+                if campo_texto == campos.celdas {
+                    alguno.push(termino(campos.cabeceras, t));
+                }
             }
             alguno.push(Box::new(ConstScoreQuery::new(
                 termino(campos.titulo, t),
@@ -691,6 +717,10 @@ struct Alcance {
     planos: HashSet<DocAddress>,
     /// Todas las páginas y las notas de las fichas.
     todo: HashSet<DocAddress>,
+    /// Filas de las hojas de cálculo. Que algo salga entero en una tabla no
+    /// quita de buscarlo por trozos en los planos: la leyenda dice `KM3` y en
+    /// el esquema es `11KM3`.
+    filas: HashSet<DocAddress>,
 }
 
 impl Alcance {
@@ -715,14 +745,17 @@ impl Alcance {
         };
         let mut donde = vec![texto, campos.titulo];
         if nombres != Nombres::NoCuentan {
-            donde.extend([campos.maquina, campos.subcarpetas]);
+            donde.extend([campos.maquina, campos.subcarpetas, campos.cabeceras]);
         }
+        donde.push(campos.celdas);
+        let filas = documentos(CLASE_FILA, None)?;
         if solo_lectura {
             let paginas = documentos(CLASE_LECTURA, None)?;
             return Ok(Self {
                 campos: donde,
                 planos: paginas.clone(),
                 todo: paginas,
+                filas,
             });
         }
         let del_tipo = |t: Tipo| filtro(campos.tipo, t.clave());
@@ -741,6 +774,7 @@ impl Alcance {
             campos: donde,
             planos,
             todo,
+            filas,
         })
     }
 
@@ -770,7 +804,13 @@ impl Alcance {
     /// sus sinónimos) ya sale entero en los planos.
     fn parciales(&self, buscador: &Searcher, grupo: &[String]) -> Result<Vec<String>> {
         let escrito = grupo[0].as_str();
-        let mut documentos = &self.todo;
+        // Entero en una tabla: los trozos, solo en los planos
+        let mut en_tablas = false;
+        for t in grupo {
+            en_tablas = en_tablas || self.sale(buscador, &self.filas, t)?;
+        }
+        let todos: HashSet<DocAddress> = self.todo.union(&self.filas).copied().collect();
+        let mut documentos = if en_tablas { &self.planos } else { &todos };
         for t in grupo {
             if self.sale(buscador, &self.planos, t)? {
                 return Ok(Vec::new());
@@ -1020,9 +1060,9 @@ fn dentro_de_lectura(ruta: &str) -> bool {
 }
 
 /// Busca con todas las opciones: primero las notas de las fichas en cuyo
-/// texto sale lo buscado, luego los documentos de funcionamiento, los
-/// esquemas y, al final, los manuales: pueden tener cientos de páginas y
-/// taparían los esquemas.
+/// texto sale lo buscado, luego unas pocas filas de las hojas de cálculo, los
+/// documentos de funcionamiento, los esquemas y, al final, los manuales:
+/// pueden tener cientos de páginas y taparían los esquemas.
 pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Busqueda> {
     let terminos = tokens::terminos_consulta(consulta);
     if terminos.is_empty() {
@@ -1044,6 +1084,8 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
         campos.titulo,
         campos.maquina,
         campos.subcarpetas,
+        campos.celdas,
+        campos.cabeceras,
     ];
     if solo_lectura {
         donde.push(campos.lectura);
@@ -1087,6 +1129,22 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
         buscados: &buscados,
     };
 
+    // Filas de las hojas de cálculo: como las notas, solo si algo de lo
+    // buscado está en la propia fila. Sin tipo: salen se elija el que se elija.
+    let q_filas = construir_consulta(
+        &buscador,
+        &campos,
+        campos.celdas,
+        &grupos,
+        filtros(CLASE_FILA),
+        Nombres::NoBastan,
+    )?;
+    let filas = buscador.search(
+        &*q_filas,
+        &TopDocs::with_limit(op.limite.max(1)).order_by_score(),
+    )?;
+    let filas = recoger(&buscador, &campos, campos.celdas, &*q_filas, filas, &marcar)?;
+
     if solo_lectura {
         let q = construir_consulta(
             &buscador,
@@ -1097,7 +1155,8 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
             nombres,
         )?;
         let paginas = buscador.search(&*q, &TopDocs::with_limit(op.limite).order_by_score())?;
-        let resultados = recoger(&buscador, &campos, campos.lectura, &*q, paginas, &marcar)?;
+        let paginas = recoger(&buscador, &campos, campos.lectura, &*q, paginas, &marcar)?;
+        let resultados = con_filas(Vec::new(), filas, paginas, op.limite);
         return Ok(Busqueda {
             parciales: parciales_con_resultado(&trozos, grupos.len(), &resultados),
             resultados,
@@ -1115,10 +1174,15 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
         Nombres::NoBastan,
     )?;
     let notas = buscador.search(&*q_notas, &TopDocs::with_limit(op.limite).order_by_score())?;
-    let mut resultados = recoger(&buscador, &campos, campos.texto, &*q_notas, notas, &marcar)?;
+    let notas = recoger(&buscador, &campos, campos.texto, &*q_notas, notas, &marcar)?;
+    // Sitio para lo que va detrás de las notas y de las filas
+    let limite = op
+        .limite
+        .saturating_sub(notas.len() + filas.len().min(MAX_FILAS));
+    let mut resultados = Vec::new();
 
     // Documentos de funcionamiento: unos pocos, por los elementos buscados
-    let quedan = op.limite.saturating_sub(resultados.len()).min(MAX_LECTURA);
+    let quedan = limite.min(MAX_LECTURA);
     if quedan > 0
         && let Some(q) = consulta_lectura(&buscador, &campos, &grupos, filtros(CLASE_LECTURA))?
     {
@@ -1147,7 +1211,7 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
         }
     };
     for tanda in tandas {
-        let quedan = op.limite.saturating_sub(resultados.len());
+        let quedan = limite.saturating_sub(resultados.len());
         if quedan == 0 {
             break;
         }
@@ -1182,11 +1246,29 @@ pub fn buscar_con(dir_indice: &Path, consulta: &str, op: &Opciones) -> Result<Bu
             &marcar,
         )?);
     }
+    let resultados = con_filas(notas, filas, resultados, op.limite);
     Ok(Busqueda {
         parciales: parciales_con_resultado(&trozos, grupos.len(), &resultados),
         resultados,
         correcciones,
     })
+}
+
+/// Las notas, las filas de las tablas y lo demás, en ese orden. Como mucho
+/// `MAX_FILAS`, para no tapar las páginas, salvo que no haya ninguna.
+fn con_filas(
+    mut notas: Vec<Resultado>,
+    mut filas: Vec<Resultado>,
+    paginas: Vec<Resultado>,
+    limite: usize,
+) -> Vec<Resultado> {
+    if !paginas.is_empty() {
+        filas.truncate(MAX_FILAS);
+    }
+    notas.extend(filas);
+    notas.extend(paginas);
+    notas.truncate(limite);
+    notas
 }
 
 /// Qué se marca en cada resultado.
@@ -1229,7 +1311,8 @@ fn u64_de(doc: &TantivyDocument, campo: Field) -> Option<u64> {
 
 /// Convierte los documentos encontrados en resultados, de mayor a menor
 /// nota (empates: por máquina, archivo y página). `campo_texto`: de dónde se
-/// saca el fragmento (`texto`, o `lectura` en los documentos de funcionamiento).
+/// saca el fragmento (`texto`, `lectura` en los documentos de funcionamiento o
+/// `celdas` en las filas de las tablas).
 fn recoger(
     buscador: &Searcher,
     campos: &Campos,
@@ -1258,8 +1341,16 @@ fn recoger(
                 .collect();
             en_pagina.into_iter().collect()
         };
+        let fila = (clase == CLASE_FILA).then(|| {
+            serde_json::from_str::<FilaGuardada>(&texto_de(&doc, campos.fila)).unwrap_or_default()
+        });
         resultados.push(Resultado {
             maquina: texto_de(&doc, campos.maquina),
+            fragmento: match &fila {
+                Some(f) => fragmento_fila(&generador, &f.celdas),
+                None => fragmento(&generador, &texto),
+            },
+            tabla: fila.map(|f| f.hoja),
             nota: clase == CLASE_NOTA,
             lectura: clase == CLASE_LECTURA,
             titulo,
@@ -1270,7 +1361,6 @@ fn recoger(
             hoja: u64_de(&doc, campos.hoja),
             saltos: saltos_de(marcas_de(&doc, campos), marcar.buscados),
             puntuacion,
-            fragmento: fragmento(&generador, &texto),
             equivalentes,
         });
     }
@@ -1308,6 +1398,49 @@ fn fragmento(generador: &SnippetGenerator, texto: &str) -> Vec<Trozo> {
             texto: "…".into(),
             resaltado: false,
         });
+    }
+    partes
+}
+
+/// Una fila de tabla con la cabecera de cada columna: `Referencia: Y12 ·
+/// Descripción: válvula de subida`. Si no cabe, faltan celdas sin nada de lo
+/// buscado (`…`), nunca las que lo tienen.
+fn fragmento_fila(generador: &SnippetGenerator, celdas: &[(String, String)]) -> Vec<Trozo> {
+    let sin_resaltar = |texto: String| Trozo {
+        texto,
+        resaltado: false,
+    };
+    let mut partes = Vec::new();
+    let mut largo = 0;
+    let mut falta_anterior = false;
+    for (cabecera, valor) in celdas {
+        let encontrada = !generador.snippet(valor).is_empty();
+        let trozos = if encontrada {
+            fragmento(generador, valor)
+        } else {
+            vec![sin_resaltar(principio(valor, MAX_CELDA))]
+        };
+        let mide = cabecera.chars().count()
+            + trozos
+                .iter()
+                .map(|t| t.texto.chars().count())
+                .sum::<usize>();
+        let falta = !encontrada && largo + mide > MAX_FILA;
+        if !(falta && falta_anterior) {
+            if !partes.is_empty() {
+                partes.push(sin_resaltar(" · ".into()));
+            }
+            if falta {
+                partes.push(sin_resaltar("…".into()));
+            } else {
+                if !cabecera.is_empty() {
+                    partes.push(sin_resaltar(format!("{cabecera}: ")));
+                }
+                partes.extend(trozos);
+                largo += mide;
+            }
+        }
+        falta_anterior = falta;
     }
     partes
 }
@@ -1370,6 +1503,12 @@ pub fn cabecera(r: &Resultado) -> String {
         .map_or(String::new(), |t| format!(" · {t}"));
     if r.nota {
         return format!("{} · ficha · nota {}{titulo}", r.maquina, r.pagina);
+    }
+    if let Some(hoja) = &r.tabla {
+        return format!(
+            "{} · {} · hoja «{hoja}», fila {} [tabla]",
+            r.maquina, r.archivo, r.pagina
+        );
     }
     if r.lectura {
         let ocr = if r.ocr { " · OCR" } else { "" };

@@ -39,6 +39,16 @@ export function urlVisor(r, vuelta) {
   return `/vendor/pdfjs/web/viewer.html?${p}#page=${r.pagina}&zoom=page-width`;
 }
 
+/** Hoja de cálculo, en la fila del resultado. Sin `tabla` (nombre de la
+ * hoja), por la primera. r: {maquina, archivo, tabla?, pagina?, equivalentes?} */
+export function urlTabla(r, vuelta) {
+  const p = new URLSearchParams(vuelta);
+  if (r.tabla) p.set("h", r.tabla);
+  if (r.equivalentes?.length) p.set("e", r.equivalentes.join(" "));
+  const fila = r.pagina ? `#fila-${r.pagina}` : "";
+  return `/tabla/${encodeURIComponent(r.maquina)}/${codificarRuta(r.archivo)}?${p}${fila}`;
+}
+
 function conConsulta(vuelta, q) {
   const p = new URLSearchParams(vuelta);
   p.set("q", q);
@@ -69,10 +79,12 @@ export function cabecera(nombreIcono, nombre, dato) {
 
 function tarjeta(r, vuelta) {
   const li = el("li");
-  const a = el("a", undefined, r.nota ? "resultado nota" : r.lectura ? "resultado lectura" : "resultado");
-  a.href = r.nota
-    ? `/ficha/${encodeURIComponent(r.maquina)}?${vuelta}#nota-${r.pagina}`
-    : urlVisor(r, vuelta);
+  const esTabla = r.tabla != null;
+  const clase = r.nota ? "nota" : esTabla ? "tabla" : r.lectura ? "lectura" : "";
+  const a = el("a", undefined, `resultado ${clase}`.trim());
+  if (r.nota) a.href = `/ficha/${encodeURIComponent(r.maquina)}?${vuelta}#nota-${r.pagina}`;
+  else if (esTabla) a.href = urlTabla(r, vuelta);
+  else a.href = urlVisor(r, vuelta);
 
   // prensa15 › puller › variadores, y debajo el archivo. lectura/ no se
   // enseña: la tarjeta ya dice «Funcionamiento»
@@ -80,12 +92,17 @@ function tarjeta(r, vuelta) {
   const archivo = carpetas.pop();
   const donde = [r.maquina, ...carpetas.filter((c) => !ES_LECTURA.test(c))].join(" › ");
 
-  let pagina = r.nota ? "ficha" : `pág. ${r.pagina}`;
+  let pagina = r.nota ? "ficha" : `${esTabla ? "fila" : "pág."} ${r.pagina}`;
   // La hoja del cajetín, que es la que dicen las referencias (//127.05)
   if (r.hoja != null && !r.nota) pagina += ` · hoja ${r.hoja}`;
-  const partes = [cabecera(r.nota ? "nota" : r.lectura ? "libro" : "plano", donde, pagina)];
+  const dibujo = { nota: "nota", tabla: "tabla", lectura: "libro" }[clase] ?? "plano";
+  const partes = [cabecera(dibujo, donde, pagina)];
 
-  if (r.lectura) {
+  if (esTabla) {
+    const tit = el("div", r.tabla, "titulo");
+    tit.append(etiqueta("tabla", "etiqueta"));
+    partes.push(tit);
+  } else if (r.lectura) {
     // Se abre a pantalla completa antes de ir al lector
     a.addEventListener("click", (e) =>
       abrirTarjeta(a, e, [
@@ -145,7 +162,7 @@ function saltos(r, vuelta) {
 }
 
 const claveDe = (r) =>
-  `${r.nota ? "n" : r.lectura ? "l" : "p"}|${r.maquina}|${r.archivo}|${r.pagina}`;
+  `${r.nota ? "n" : r.lectura ? "l" : "p"}|${r.maquina}|${r.archivo}|${r.tabla ?? ""}|${r.pagina}`;
 
 /** Pinta resultados en `lista`: al ir escribiendo, solo entran animados los nuevos. */
 export class Resultados {

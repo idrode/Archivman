@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Tabla · archivman</title>
+  <link rel="stylesheet" href="/static/app.css" />
+  <link rel="stylesheet" href="/static/ficha.css" />
+  <link rel="stylesheet" href="/static/tabla.css" />
+  <script src="/static/tabla.js" type="module"></script>
+</head>
+<body class="pagina-tabla">
+  <nav id="barra">
+    <a id="volver" href="/">
+      <canvas class="icono" data-icono="atras" aria-hidden="true"></canvas>
+      <span>Buscar</span>
+    </a>
+    <span id="nombre"></span>
+  </nav>
+  <div id="hojas" role="group" aria-label="Hojas" hidden></div>
+  <p id="estado" role="status" aria-live="polite">Cargando…</p>
+  <div id="marco" tabindex="0" role="region" aria-label="Tabla"><table id="tabla"></table></div>
+  <div id="encontradas" hidden>
+    <button id="anterior" type="button" aria-label="Fila anterior con lo buscado">◀</button>
+    <span id="cuenta" aria-live="polite"></span>
+    <button id="siguiente" type="button" aria-label="Fila siguiente con lo buscado">▶</button>
+  </div>
+</body>
+</html>

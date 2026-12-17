@@ -1,0 +1,112 @@
+/* Hoja de cálculo: la tabla se desliza en los dos sentidos dentro de su
+   marco, con el número de fila y la cabecera siempre a la vista. */
+.pagina-tabla {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+.pagina-tabla #nombre { min-width: 0; font-size: 17px; line-height: 1.25; }
+.pagina-tabla #estado { margin: 4px 20px 8px; min-height: 0; }
+
+#hojas {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 2px 12px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#hojas[hidden] { display: none; }
+#hojas button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--borde);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+#hojas button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--acento-tono);
+  color: var(--acento-tono-texto);
+}
+
+#marco {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid var(--borde);
+  background: var(--tarjeta);
+}
+#tabla {
+  width: max-content;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+#tabla th, #tabla td {
+  max-width: 62vw;
+  padding: 10px 12px;
+  border-right: 1px solid var(--borde);
+  border-bottom: 1px solid var(--borde);
+  background: var(--tarjeta);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+/* Número de fila, el de Excel */
+#tabla th.numero {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 10px 8px;
+  background: var(--superficie);
+  color: var(--suave);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#tabla tr.encabezado th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--tarjeta-alta);
+  font-weight: 700;
+}
+#tabla tr.encabezado th.numero { z-index: 3; }
+/* Un apartado: una sola celda escrita */
+#tabla tr.apartado td { font-weight: 700; }
+#tabla td.marcada { background: var(--marca); color: var(--marca-texto); font-weight: 700; }
+#tabla tr.elegida td { border-block: 2px solid var(--acento); }
+#tabla tr.elegida th.numero { background: var(--acento); color: var(--fondo); }
+
+#encontradas {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--borde);
+  background: var(--superficie);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#encontradas[hidden] { display: none; }
+#encontradas button {
+  width: 64px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--acento-tono);
+  color: var(--acento-tono-texto);
+  font: inherit;
+}
+#encontradas button:disabled { opacity: 0.4; }

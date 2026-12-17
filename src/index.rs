@@ -1,6 +1,6 @@
 //! Indexado: un documento por página de PDF (máquina, archivo, página,
-//! título de la hoja, tipo y texto), uno por nota de cada `ficha.md` y uno
-//! por ficha con los alias de la máquina.
+//! título de la hoja, tipo y texto), uno por fila de hoja de cálculo, uno por
+//! nota de cada `ficha.md` y uno por ficha con los alias de la máquina.
 
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
@@ -18,13 +18,14 @@ use crate::cruzadas::{self, Marca, PaginaCajas};
 use crate::ficha::{self, Ficha};
 use crate::hojas::Hojas;
 use crate::ocr::{self, Ocr};
+use crate::tablas::{self, Hoja};
 use crate::tipos::{self, Tipo};
 use crate::{extract, tokens};
 
 /// Campos del índice.
 pub struct Campos {
     /// Qué es el documento: `CLASE_PAGINA`, `CLASE_LECTURA`, `CLASE_NOTA`,
-    /// `CLASE_FICHA` o `CLASE_PDF`.
+    /// `CLASE_FICHA`, `CLASE_FILA`, `CLASE_PDF` o `CLASE_TABLA`.
     pub clase: Field,
     /// Nombre de la carpeta y alias de la ficha, troceados para buscarlos
     /// (`prensa 15`, `P15`). El primero es siempre la carpeta.
@@ -41,8 +42,8 @@ pub struct Campos {
     /// Alias de la máquina (solo en el documento de la ficha).
     pub alias: Field,
     pub archivo: Field,
-    /// Página del PDF, número de la nota en la ficha, o cuántas páginas tiene
-    /// (`CLASE_PDF`).
+    /// Página del PDF, número de la nota en la ficha o de la fila en su hoja
+    /// de cálculo, o cuántas páginas o filas tiene (`CLASE_PDF`, `CLASE_TABLA`).
     pub pagina: Field,
     /// Título de la hoja según el cajetín, o sección de la nota (puede faltar).
     pub titulo: Field,
@@ -64,6 +65,23 @@ pub struct Campos {
     /// Texto de las páginas de los documentos de funcionamiento. Aparte de
     /// `texto`: no cuenta para las erratas ni para la nota de los esquemas.
     pub lectura: Field,
+    /// Celdas de una fila de hoja de cálculo. Aparte de `texto`: son miles
+    /// de textos muy cortos y cambiarían la nota de los esquemas.
+    pub celdas: Field,
+    /// Nombre de la hoja de cálculo y cabeceras de las columnas de la fila.
+    /// Como el nombre de la máquina: valen, pero algo tiene que estar en la
+    /// fila (`descripción` no da todas).
+    pub cabeceras: Field,
+    /// La fila como se enseña, en JSON (`FilaGuardada`).
+    pub fila: Field,
+}
+
+/// Fila de una hoja de cálculo tal como se guarda para enseñarla.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct FilaGuardada {
+    pub hoja: String,
+    /// Cabecera de la columna (o vacía) y texto de cada celda escrita.
+    pub celdas: Vec<(String, String)>,
 }
 
 /// Nombre del campo `lista` (campo rápido, se lee por nombre).
@@ -77,6 +95,10 @@ pub const CLASE_FICHA: &str = "ficha";
 /// Un PDF entero, para listar las carpetas sin leer todas sus páginas; no
 /// sale en las búsquedas.
 pub const CLASE_PDF: &str = "pdf";
+/// Una fila de una hoja de cálculo.
+pub const CLASE_FILA: &str = "fila";
+/// Una hoja de cálculo entera, para listar las carpetas (como `CLASE_PDF`).
+pub const CLASE_TABLA: &str = "tabla";
 /// Una página de un documento de funcionamiento (PDF de una carpeta
 /// `lectura/`): solo se encuentra por los elementos (`Y12`, `-KM3`), no por
 /// palabras, salvo que se busque dentro de esa carpeta o de ese PDF.
@@ -131,16 +153,18 @@ fn poner_rutas(doc: &mut TantivyDocument, c: &Campos, maquina: &str, archivo: &s
     }
 }
 
-/// Documento que representa al PDF entero, con su número de páginas.
-fn doc_pdf(
+/// Documento que representa al archivo entero (`CLASE_PDF` o `CLASE_TABLA`),
+/// con su número de páginas o de filas.
+fn doc_archivo(
     c: &Campos,
+    clase: &str,
     maquina: &str,
     archivo: &str,
     paginas: usize,
     tipo: Option<Tipo>,
 ) -> TantivyDocument {
     let mut doc = TantivyDocument::default();
-    doc.add_text(c.clase, CLASE_PDF);
+    doc.add_text(c.clase, clase);
     doc.add_text(c.carpeta, maquina);
     doc.add_text(c.archivo, archivo);
     for ruta in rutas_de(maquina, archivo) {
@@ -192,6 +216,9 @@ pub fn esquema() -> (Schema, Campos) {
             ),
         ),
         lectura: s.add_text_field("lectura", con_tokenizador(tokens::TEXTO)),
+        celdas: s.add_text_field("celdas", con_tokenizador(tokens::TEXTO)),
+        cabeceras: s.add_text_field("cabeceras", con_tokenizador(tokens::TEXTO)),
+        fila: s.add_text_field("fila", STORED),
     };
     (s.build(), campos)
 }
@@ -247,8 +274,19 @@ pub struct LecturaPdf {
     pub paginas: usize,
 }
 
+/// Hoja de cálculo indexada.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaLeida {
+    pub maquina: String,
+    pub archivo: String,
+    /// Cada hoja y cuántas filas se pueden buscar (sin las cabeceras).
+    pub hojas: Vec<(String, usize)>,
+}
+
 #[derive(Debug, Default)]
 pub struct Informe {
+    /// Hojas de cálculo (no cuentan en `pdfs` ni en `paginas`).
+    pub tablas: Vec<TablaLeida>,
     /// Documentos de funcionamiento (`lectura/`), contados también en
     /// `pdfs` y `paginas`.
     pub lectura: Vec<LecturaPdf>,
@@ -334,7 +372,13 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
     let mut escritor = indice.writer::<TantivyDocument>(100_000_000)?;
 
     let mut informe = Informe::default();
-    for (maquina, carpeta, pdfs) in buscar_maquinas(datos)? {
+    for DeMaquina {
+        nombre: maquina,
+        carpeta,
+        pdfs,
+        tablas,
+    } in buscar_maquinas(datos)?
+    {
         let ficha = match Ficha::cargar(&carpeta) {
             Ok(f) => f,
             Err(e) => {
@@ -366,6 +410,34 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                     ));
                 }
             }
+        }
+        for tabla in tablas {
+            let archivo = ruta_relativa(&carpeta, &tabla);
+            let hojas = match tablas::leer(&tabla) {
+                Ok(h) => h,
+                Err(e) => {
+                    tracing::warn!("{}: {e:#}", tabla.display());
+                    informe.errores.push((tabla, format!("{e:#}")));
+                    continue;
+                }
+            };
+            let nombres: Vec<&str> = nombres_maquina().collect();
+            let filas = indexar_tabla(&escritor, &c, &nombres, &archivo, &hojas)?;
+            let total = filas.iter().map(|(_, n)| n).sum();
+            escritor.add_document(doc_archivo(
+                &c,
+                CLASE_TABLA,
+                &maquina,
+                &archivo,
+                total,
+                None,
+            ))?;
+            tracing::info!("{maquina}/{archivo}: {total} filas");
+            informe.tablas.push(TablaLeida {
+                maquina: maquina.clone(),
+                archivo,
+                hojas: filas,
+            });
         }
         for pdf in pdfs {
             let archivo = ruta_relativa(&carpeta, &pdf);
@@ -438,7 +510,14 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                     escritor.add_document(doc)?;
                     informe.paginas += 1;
                 }
-                escritor.add_document(doc_pdf(&c, &maquina, &archivo, textos.len(), None))?;
+                escritor.add_document(doc_archivo(
+                    &c,
+                    CLASE_PDF,
+                    &maquina,
+                    &archivo,
+                    textos.len(),
+                    None,
+                ))?;
                 informe.lectura.push(LecturaPdf {
                     maquina: maquina.clone(),
                     archivo,
@@ -448,7 +527,14 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
                 continue;
             }
             let tipo = decidir_tipo(&maquina, &archivo, ficha.as_ref(), &textos, &mut informe);
-            escritor.add_document(doc_pdf(&c, &maquina, &archivo, textos.len(), tipo))?;
+            escritor.add_document(doc_archivo(
+                &c,
+                CLASE_PDF,
+                &maquina,
+                &archivo,
+                textos.len(),
+                tipo,
+            ))?;
             let cajas = cajas_de(&pdf, paginas.len(), &leidas, ocr);
             let saltos = resolver_cruzadas(&cajas, hojas);
             if saltos.informe.marcas > 0 || saltos.informe.con_hoja > 0 {
@@ -509,6 +595,53 @@ fn construir(datos: &Path, dir_indice: &Path, hojas: &Hojas, ocr: Option<&Ocr>) 
     escritor.commit()?;
     escritor.wait_merging_threads()?;
     Ok(informe)
+}
+
+/// Un documento por fila de una hoja de cálculo, menos las cabeceras, que van
+/// con cada fila. `nombres`: la carpeta de la máquina y sus alias. Devuelve
+/// cada hoja con las filas que se pueden buscar.
+fn indexar_tabla(
+    escritor: &tantivy::IndexWriter,
+    c: &Campos,
+    nombres: &[&str],
+    archivo: &str,
+    hojas: &[Hoja],
+) -> Result<Vec<(String, usize)>> {
+    let mut filas = Vec::with_capacity(hojas.len());
+    for hoja in hojas {
+        let mut cuantas = 0;
+        for fila in hoja.filas.iter().filter(|f| !f.cabecera) {
+            let celdas = hoja.celdas_con_cabecera(fila);
+            let mut doc = TantivyDocument::default();
+            doc.add_text(c.clase, CLASE_FILA);
+            for nombre in nombres {
+                doc.add_text(c.maquina, nombre);
+            }
+            poner_rutas(&mut doc, c, nombres[0], archivo);
+            doc.add_u64(c.pagina, fila.n);
+            doc.add_u64(c.lista, 0);
+            doc.add_u64(c.ocr, 0);
+            // Cada celda en su línea: no se juntan las referencias de dos
+            let textos: Vec<&str> = celdas.iter().map(|(_, v)| *v).collect();
+            doc.add_text(c.celdas, textos.join("\n"));
+            doc.add_text(c.cabeceras, &hoja.nombre);
+            for (cabecera, _) in celdas.iter().filter(|(c, _)| !c.is_empty()) {
+                doc.add_text(c.cabeceras, cabecera);
+            }
+            let guardada = FilaGuardada {
+                hoja: hoja.nombre.clone(),
+                celdas: celdas
+                    .into_iter()
+                    .map(|(c, v)| (c.to_string(), v.to_string()))
+                    .collect(),
+            };
+            doc.add_text(c.fila, serde_json::to_string(&guardada)?);
+            escritor.add_document(doc)?;
+            cuantas += 1;
+        }
+        filas.push((hoja.nombre.clone(), cuantas));
+    }
+    Ok(filas)
 }
 
 /// Palabras con su posición de cada página de un PDF: las de `pdftotext
@@ -801,9 +934,16 @@ fn preparar_carpeta(dir: &Path) -> Result<()> {
     fs::create_dir_all(dir).with_context(|| format!("no se pudo crear {}", dir.display()))
 }
 
-/// (máquina, su carpeta, sus PDFs), ordenados. Máquina = subcarpeta directa
-/// de `datos`.
-fn buscar_maquinas(datos: &Path) -> Result<Vec<(String, PathBuf, Vec<PathBuf>)>> {
+/// Una máquina y sus archivos, ordenados.
+struct DeMaquina {
+    nombre: String,
+    carpeta: PathBuf,
+    pdfs: Vec<PathBuf>,
+    tablas: Vec<PathBuf>,
+}
+
+/// Máquinas, ordenadas. Máquina = subcarpeta directa de `datos`.
+fn buscar_maquinas(datos: &Path) -> Result<Vec<DeMaquina>> {
     let mut salida = Vec::new();
     for entrada in leer_ordenado(datos)? {
         let nombre = entrada
@@ -814,28 +954,34 @@ fn buscar_maquinas(datos: &Path) -> Result<Vec<(String, PathBuf, Vec<PathBuf>)>>
         if nombre.starts_with('.') || !entrada.is_dir() {
             continue;
         }
-        let mut pdfs = Vec::new();
-        recoger_pdfs(&entrada, &mut pdfs)?;
-        salida.push((nombre, entrada, pdfs));
+        let mut maquina = DeMaquina {
+            nombre,
+            carpeta: entrada.clone(),
+            pdfs: Vec::new(),
+            tablas: Vec::new(),
+        };
+        recoger_archivos(&entrada, &mut maquina)?;
+        salida.push(maquina);
     }
     Ok(salida)
 }
 
-fn recoger_pdfs(dir: &Path, pdfs: &mut Vec<PathBuf>) -> Result<()> {
+fn recoger_archivos(dir: &Path, maquina: &mut DeMaquina) -> Result<()> {
     for ruta in leer_ordenado(dir)? {
-        if ruta
-            .file_name()
-            .is_some_and(|n| n.to_string_lossy().starts_with('.'))
-        {
+        let nombre = ruta.file_name().unwrap_or_default().to_string_lossy();
+        // `~$tabla.xlsx`: el que deja Excel mientras la tiene abierta
+        if nombre.starts_with('.') || nombre.starts_with("~$") {
             continue;
         }
         if ruta.is_dir() {
-            recoger_pdfs(&ruta, pdfs)?;
+            recoger_archivos(&ruta, maquina)?;
+        } else if tablas::es_tabla(&nombre) {
+            maquina.tablas.push(ruta);
         } else if ruta
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
         {
-            pdfs.push(ruta);
+            maquina.pdfs.push(ruta);
         }
     }
     Ok(())
@@ -858,7 +1004,31 @@ fn ruta_relativa(base: &Path, ruta: &Path) -> String {
         .join("/")
 }
 
-/// Ejecuta el subcomando `index` e imprime el informe.
+/// Líneas del informe de `index` sobre las hojas de cálculo:
+/// `prensa15  leyenda.xlsx  Válvulas: 23 filas; Notas: vacía`.
+pub fn lineas_tablas(tablas: &[TablaLeida]) -> Vec<String> {
+    tablas
+        .iter()
+        .map(|t| {
+            let hojas: Vec<String> = t
+                .hojas
+                .iter()
+                .map(|(nombre, filas)| match filas {
+                    0 => format!("{nombre}: vacía"),
+                    1 => format!("{nombre}: 1 fila"),
+                    n => format!("{nombre}: {n} filas"),
+                })
+                .collect();
+            let hojas = if hojas.is_empty() {
+                "sin hojas con celdas".to_string()
+            } else {
+                hojas.join("; ")
+            };
+            format!("  {}  {}  {hojas}", t.maquina, t.archivo)
+        })
+        .collect()
+}
+
 /// Líneas del informe de `index` sobre las referencias cruzadas.
 pub fn lineas_cruzadas(pdfs: &[CruzadasPdf]) -> Vec<String> {
     let mut lineas = Vec::new();
@@ -910,6 +1080,7 @@ fn imprimir_cruzadas(pdfs: &[CruzadasPdf]) {
     }
 }
 
+/// Ejecuta el subcomando `index` e imprime el informe.
 pub fn ejecutar(datos: &Path, dir_indice: &Path, con_ocr: bool) -> Result<()> {
     let (hojas, ruta_hojas) = Hojas::cargar()?;
     let ocr = if con_ocr {
@@ -962,6 +1133,12 @@ pub fn ejecutar(datos: &Path, dir_indice: &Path, con_ocr: bool) -> Result<()> {
             println!("  {}  {}  {} {pags}", l.maquina, l.archivo, l.paginas);
         }
     }
+    if !informe.tablas.is_empty() {
+        println!("\nHojas de cálculo (cada fila es un resultado):");
+        for l in lineas_tablas(&informe.tablas) {
+            println!("{l}");
+        }
+    }
     imprimir_cruzadas(&informe.cruzadas);
     if !informe.fichas.is_empty() {
         println!("\nFichas:");
@@ -1003,7 +1180,10 @@ pub fn ejecutar(datos: &Path, dir_indice: &Path, con_ocr: bool) -> Result<()> {
         }
     }
     if !informe.errores.is_empty() {
-        println!("\nPDF que no se pudieron leer ({}):", informe.errores.len());
+        println!(
+            "\nArchivos que no se pudieron leer ({}):",
+            informe.errores.len()
+        );
         for (ruta, error) in &informe.errores {
             println!("  {}: {error}", ruta.display());
         }

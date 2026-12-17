@@ -31,6 +31,7 @@ Cada subcarpeta es una máquina:
       prensa-15/
         electrico.pdf
         hidraulico.pdf
+        leyenda.xlsx    # opcional: tablas de Excel o LibreOffice
         ficha.md        # opcional: alias, notas, averías conocidas
         lectura/        # opcional: documentos de funcionamiento
           funcionamiento.pdf
@@ -64,8 +65,8 @@ que ya sea un índice.
 
 ### Cómo se busca
 
-- Un resultado es una página (máquina, archivo, página y fragmento) o una
-  nota de la ficha de la máquina.
+- Un resultado es una página (máquina, archivo, página y fragmento), una fila
+  de una hoja de cálculo o una nota de la ficha de la máquina.
 - Sin distinguir mayúsculas ni acentos: `electrovalvula` = `Electroválvula`.
 - Todas las palabras deben aparecer (en el texto o en el nombre de la carpeta);
   las páginas donde aparecen juntas y en orden salen antes.
@@ -283,6 +284,30 @@ esquemas: no llevan tipo ni referencias cruzadas, y en la búsqueda general
   **📖 Funcionamiento**, o entra desde su ficha (`/lectura/<máquina>`).
 - `index` los lista aparte; en la terminal, `search` los marca con
   `[funcionamiento]`.
+
+### Hojas de cálculo
+
+Los `.xlsx`, `.xlsm`, `.xlsb`, `.xls` y `.ods` de una máquina, en cualquiera de
+sus carpetas, se indexan con `calamine` (sin programas externos). Cada fila es
+un resultado: `Y12` lleva a la fila de Y12, no a la tabla entera.
+
+- El resultado lleva la cabecera de cada columna (`Referencia: Y12 ·
+  Descripción: …`). La cabecera es la primera fila de varias celdas sin cifras
+  que tiene debajo alguna columna con cifras (referencias, planos); si no está
+  claro, todas las filas cuentan como datos.
+- Las palabras de la cabecera y el nombre de la hoja valen para afinar
+  (`válvulas Y12`), pero solas no dan resultados.
+- Salen detrás de las notas y delante de lo demás: como mucho 3, para no tapar
+  los esquemas, o todas si lo buscado solo está en tablas. Salen aunque se haya
+  elegido un tipo, como las notas.
+- Al tocarlas se abre la tabla (`/tabla/<máquina>/<archivo>`) en su fila, con
+  lo buscado marcado; **◀ / ▶** van a las demás filas que lo tienen. También se
+  abren desde **Carpetas**.
+- De las fórmulas se lee el último valor guardado. Las celdas combinadas hacia
+  abajo valen para todas sus filas (en `.xlsx` y `.xls`). Las hojas ocultas
+  también se indexan.
+- `index` lista las hojas y filas de cada archivo, y los que no se pueden leer
+  (dañados o con contraseña).
 
 ## Web y lector
 
