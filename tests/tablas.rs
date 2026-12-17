@@ -57,7 +57,7 @@ fn leyenda(ruta: &Path) {
     let h = libro.add_worksheet().set_name("Recambios").unwrap();
     escribir_filas(h, 0, &[&["Código", "Pieza", "Cantidad", "Fecha"]]);
     h.write_number(1, 0, 4815.0).unwrap();
-    h.write_string(1, 1, "Junta tórica").unwrap();
+    h.write_string(1, 1, "Junta de electroválvula").unwrap();
     h.write_number(1, 2, 2.5).unwrap();
     let fecha = Format::new().set_num_format("dd/mm/yyyy");
     let dia = ExcelDateTime::from_ymd(2025, 2, 3).unwrap();
@@ -231,6 +231,25 @@ fn en_carpetas() {
     );
 }
 
+/// La lupa de la tabla: todas las hojas del libro y nada de otros archivos.
+#[test]
+fn dentro_de_un_libro() {
+    // Entera y por un trozo
+    for q in ["electroválvula", "electrov"] {
+        let b = buscar_con(q, Some("prensa18/leyenda.xlsx"), None);
+        assert!(b.resultados.iter().all(|r| r.archivo == "leyenda.xlsx"));
+        let mut f = filas(q);
+        f.sort();
+        assert_eq!(f, ["Recambios#2", "Válvulas#4", "Válvulas#5"], "{q}");
+    }
+    let b = buscar_con("electrov", Some("prensa18/leyenda.xlsx"), None);
+    assert_eq!(b.parciales[0].encontradas, ["electrovalvula"]);
+    assert_eq!(b.resultados[0].equivalentes, ["electrovalvula"]);
+    // KM3 está también en los planos y en la copia del puller
+    assert_eq!(filas("KM3"), ["Válvulas#6"]);
+    assert!(filas("no-esta-99").is_empty());
+}
+
 #[test]
 fn rutas_seguras() {
     let datos = fijo().datos.canonicalize().unwrap();
@@ -274,7 +293,12 @@ async fn json(uri: &str) -> serde_json::Value {
 async fn web_de_tablas() {
     let (estado, cuerpo) = pedir("/tabla/prensa18/puller/Otra.XLSX").await;
     assert_eq!(estado, StatusCode::OK);
-    assert!(String::from_utf8_lossy(&cuerpo).contains("tabla.js"));
+    let html = String::from_utf8_lossy(&cuerpo);
+    assert!(html.contains("tabla.js") && html.contains("buscador.css"));
+    assert!(html.contains("id=\"lupa\""));
+    for ruta in ["/static/buscador.js", "/static/buscador.css"] {
+        assert_eq!(pedir(ruta).await.0, StatusCode::OK, "{ruta}");
+    }
 
     let v = json("/api/buscar?q=Y77&dentro=prensa18/leyenda.xlsx").await;
     assert_eq!(v["resultados"][0]["tabla"], "V\u{e1}lvulas");

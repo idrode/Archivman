@@ -1,0 +1,91 @@
+/* Buscar dentro de un archivo (buscador.js): a pantalla completa, con la caja
+   arriba (abajo la taparía el teclado). Los colores son los de PDF.js; la
+   página de tablas les da los suyos en tabla.css. */
+#archivmanBuscador {
+  position: fixed;
+  inset: 0;
+  z-index: 100002;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--toolbar-bg-color, #f9f9fa);
+  color: var(--main-color, #0c0c0d);
+  font: 16px/1.45 system-ui, sans-serif;
+}
+#archivmanBuscador[hidden] { display: none; }
+#archivmanBuscador form {
+  position: sticky;
+  top: 0;
+  display: flex;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) 10px 10px;
+  background: inherit;
+}
+#archivmanBuscador input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--toolbar-border-color, #b8b8b8);
+  border-radius: 10px;
+  background: var(--field-bg-color, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+}
+#archivmanCerrar {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+}
+#archivmanBuscador p { margin: 0 14px 8px; font-size: 14px; opacity: 0.75; }
+#archivmanBuscador p:empty { display: none; }
+/* Lo que contiene el trozo escrito (parciales.js) */
+#archivmanBuscador .parcial {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+#archivmanBuscador .parcial span { flex: none; font-size: 14px; opacity: 0.75; }
+#archivmanBuscador .parcial button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--toolbar-border-color, #b8b8b8);
+  border-radius: 10px;
+  background: var(--field-bg-color, #fff);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+#archivmanBuscador ol { list-style: none; margin: 0; padding: 0 10px 24px; }
+#archivmanBuscador li { margin: 0 0 8px; }
+#archivmanBuscador li button {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--toolbar-border-color, #b8b8b8);
+  border-radius: 10px;
+  background: var(--field-bg-color, #fff);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+#archivmanBuscador li strong,
+#archivmanBuscador li span { display: block; }
+#archivmanBuscador li span { font-size: 15px; opacity: 0.85; }
+#archivmanBuscador mark {
+  background: rgb(255 230 0 / 0.55);
+  color: inherit;
+  font-weight: 700;
+}

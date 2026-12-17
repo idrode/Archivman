@@ -6,7 +6,7 @@
 // La barra es nuestra y va fija abajo, al alcance del pulgar: la de PDF.js
 // no cabe en un móvil y no hay que depender de ella para moverse.
 
-import { pintarParciales } from "./parciales.js";
+import { crearBuscador, lupa } from "./buscador.js";
 
 const app = window.PDFViewerApplication;
 
@@ -459,157 +459,29 @@ function avisar(texto) {
 }
 
 // --- Buscar dentro de este PDF --------------------------------------------
-// Busca en el índice, no con la búsqueda de PDF.js: mismas reglas que la
-// general (referencias, trozos, acentos, sinónimos, erratas) y también en las
-// páginas escaneadas. Da la lista de páginas; al tocar una se va a ella con
-// lo buscado resaltado, y ↩ vuelve a donde se estaba.
+// En el índice, no con la búsqueda de PDF.js (buscador.js). Da la lista de
+// páginas; al tocar una se va a ella con lo buscado resaltado, y ↩ vuelve a
+// donde se estaba.
 
-const RETARDO_MS = 250;
-const MAX_PAGINAS = 200; // el máximo que da el servidor
-let panel = null; // {caja, entrada, parciales, estado, lista}
-let temporizadorBusqueda = null;
-let peticion = null;
-
-function lupa() {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  const trazo = document.createElementNS(ns, "path");
-  trazo.setAttribute("d", "M16.5 10.5a6 6 0 1 1-12 0a6 6 0 0 1 12 0M15 15l5 5");
-  svg.append(trazo);
-  return svg;
-}
-
-// Arriba y a pantalla completa: abajo la taparía el teclado del móvil.
-function crearPanel() {
-  const caja = document.createElement("div");
-  caja.id = "archivmanBuscador";
-  caja.hidden = true;
-  caja.setAttribute("role", "dialog");
-  caja.setAttribute("aria-modal", "true");
-  caja.setAttribute("aria-label", "Buscar en este PDF");
-  // Que PDF.js no tome lo que se escribe por atajos suyos
-  caja.addEventListener("keydown", (e) => {
-    e.stopPropagation();
-    if (e.key === "Escape") cerrarBuscador();
-  });
-
-  const formulario = document.createElement("form");
-  const entrada = document.createElement("input");
-  entrada.type = "search";
-  entrada.placeholder = "Buscar en este PDF";
-  entrada.setAttribute("aria-label", "Buscar en este PDF");
-  entrada.enterKeyHint = "search";
-  entrada.autocomplete = "off";
-  entrada.autocapitalize = "off";
-  entrada.spellcheck = false;
-  entrada.addEventListener("input", () => {
-    clearTimeout(temporizadorBusqueda);
-    temporizadorBusqueda = setTimeout(buscarEnPdf, RETARDO_MS);
-  });
-  formulario.addEventListener("submit", (e) => {
-    e.preventDefault();
-    clearTimeout(temporizadorBusqueda);
-    entrada.blur(); // cierra el teclado para ver los resultados
-    buscarEnPdf();
-  });
-  formulario.append(entrada, boton("archivmanCerrar", "✕", "Cerrar", cerrarBuscador));
-
-  const parciales = document.createElement("div");
-  const estado = document.createElement("p");
-  estado.setAttribute("role", "status");
-  const lista = document.createElement("ol");
-  caja.append(formulario, parciales, estado, lista);
-  document.body.append(caja);
-  return { caja, entrada, parciales, estado, lista };
-}
-
-// Al tocar una de las referencias que contienen lo escrito.
-function elegirParcial(q) {
-  clearTimeout(temporizadorBusqueda);
-  panel.entrada.value = q;
-  buscarEnPdf();
-}
-
-function abrirBuscador() {
-  panel ??= crearPanel();
-  panel.caja.hidden = false;
-  panel.entrada.focus();
-  panel.entrada.select();
-}
-
-function cerrarBuscador() {
-  panel.caja.hidden = true;
-  document.getElementById("archivmanLupa")?.focus();
-}
-
-async function buscarEnPdf() {
-  const texto = panel.entrada.value;
-  peticion?.abort();
-  if (!texto.trim()) {
-    panel.parciales.replaceChildren();
-    panel.lista.replaceChildren();
-    panel.estado.textContent = "";
-    return;
-  }
-  peticion = new AbortController();
-  const pdf = pdfAbierto();
-  const p = new URLSearchParams({
-    q: texto,
-    dentro: `${pdf.maquina}/${pdf.archivo}`,
-    limite: MAX_PAGINAS,
-  });
-  try {
-    const resp = await fetch(`/api/buscar?${p}`, { signal: peticion.signal });
-    const datos = await resp.json();
-    pintarParciales(panel.parciales, datos.parciales, texto, elegirParcial);
-    const n = datos.resultados.length;
-    const cuantas =
-      n === 0
-        ? "No sale en este PDF."
-        : n === 1
-          ? "1 página"
-          : n === MAX_PAGINAS
-            ? `Las ${n} mejores páginas`
-            : `${n} páginas`;
-    panel.estado.textContent = datos.error || [datos.aviso, cuantas].filter(Boolean).join(" ");
-    panel.lista.replaceChildren(...datos.resultados.map((r) => filaPagina(r, texto)));
-    panel.caja.scrollTop = 0;
-  } catch (e) {
-    if (e.name !== "AbortError") panel.estado.textContent = `Error: ${e.message}`;
-  }
-}
-
-function filaPagina(r, texto) {
-  const b = document.createElement("button");
-  b.type = "button";
-  const cab = document.createElement("strong");
-  cab.textContent = [`pág. ${r.pagina}`, r.hoja != null && `hoja ${r.hoja}`, r.titulo, r.ocr && "OCR"]
-    .filter(Boolean)
-    .join(" · ");
-  const frag = document.createElement("span");
-  for (const t of r.fragmento) {
-    if (t.resaltado) {
-      const m = document.createElement("mark");
-      m.textContent = t.texto;
-      frag.append(m);
-    } else {
-      frag.append(t.texto);
-    }
-  }
-  b.append(cab, frag);
-  b.addEventListener("click", () => {
-    cerrarBuscador();
+const abrirBuscador = crearBuscador({
+  titulo: "Buscar en este PDF",
+  nada: "No sale en este PDF.",
+  cosas: ["página", "páginas"],
+  dentro() {
+    const pdf = pdfAbierto();
+    return `${pdf.maquina}/${pdf.archivo}`;
+  },
+  rotulo: (r) =>
+    [`pág. ${r.pagina}`, r.hoja != null && `hoja ${r.hoja}`, r.titulo, r.ocr && "OCR"]
+      .filter(Boolean)
+      .join(" · "),
+  elegir(r, { texto }) {
     apilar();
     // Con los sinónimos y las erratas corregidas de esa página
     const todo = [texto, ...(r.equivalentes || [])].join(" ");
     ir(r.pagina, [...new Set(terminos(todo))], todo);
-  });
-  const li = document.createElement("li");
-  li.append(b);
-  return li;
-}
+  },
+});
 
 // --- Referencias cruzadas (//127.05 = hoja 127, columna 5) ----------------
 // Cada marca de la hoja se puede tocar: lleva a la página del PDF de esa

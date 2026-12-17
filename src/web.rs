@@ -261,7 +261,8 @@ fn inyectar_visor(html: &[u8]) -> Vec<u8> {
     let html = String::from_utf8_lossy(html);
     html.replacen(
         "</head>",
-        "<link rel=\"stylesheet\" href=\"/static/visor.css\" />\n\
+        "<link rel=\"stylesheet\" href=\"/static/buscador.css\" />\n\
+         <link rel=\"stylesheet\" href=\"/static/visor.css\" />\n\
          <script src=\"/static/visor.js\" type=\"module\"></script>\n</head>",
         1,
     )

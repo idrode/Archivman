@@ -7,16 +7,19 @@
   <title>Tabla · archivman</title>
   <link rel="stylesheet" href="/static/app.css" />
   <link rel="stylesheet" href="/static/ficha.css" />
+  <link rel="stylesheet" href="/static/buscador.css" />
   <link rel="stylesheet" href="/static/tabla.css" />
   <script src="/static/tabla.js" type="module"></script>
 </head>
 <body class="pagina-tabla">
   <nav id="barra">
-    <a id="volver" href="/">
+    <a id="volver" href="/" aria-label="Volver: Buscar">
       <canvas class="icono" data-icono="atras" aria-hidden="true"></canvas>
       <span>Buscar</span>
     </a>
     <span id="nombre"></span>
+    <button id="vuelta" type="button" aria-label="Volver a donde estaba antes del salto" hidden>↩</button>
+    <button id="lupa" type="button" aria-label="Buscar en esta tabla"></button>
   </nav>
   <div id="hojas" role="group" aria-label="Hojas" hidden></div>
   <p id="estado" role="status" aria-live="polite">Cargando…</p>

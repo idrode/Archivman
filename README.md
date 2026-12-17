@@ -303,6 +303,9 @@ un resultado: `Y12` lleva a la fila de Y12, no a la tabla entera.
 - Al tocarlas se abre la tabla (`/tabla/<máquina>/<archivo>`) en su fila, con
   lo buscado marcado; **◀ / ▶** van a las demás filas que lo tienen. También se
   abren desde **Carpetas**.
+- **Lupa de la tabla**: como la del lector, pero busca en todas las hojas del
+  archivo. Al tocar una fila se va a ella, aunque esté en otra hoja; **↩**
+  vuelve a donde estabas y **← Buscar**, a la búsqueda de la que venías.
 - De las fórmulas se lee el último valor guardado. Las celdas combinadas hacia
   abajo valen para todas sus filas (en `.xlsx` y `.xls`). Las hojas ocultas
   también se indexan.

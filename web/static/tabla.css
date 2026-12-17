@@ -6,8 +6,50 @@
   height: 100dvh;
   overflow: hidden;
 }
-.pagina-tabla #nombre { min-width: 0; font-size: 17px; line-height: 1.25; }
+.pagina-tabla #nombre { flex: 1; min-width: 0; font-size: 17px; line-height: 1.25; }
 .pagina-tabla #estado { margin: 4px 20px 8px; min-height: 0; }
+
+/* Lupa y vuelta del salto, a la derecha del nombre */
+#barra button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--acento-tono);
+  color: var(--acento-tono-texto);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#barra button[hidden] { display: none; }
+#lupa svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+/* En el móvil, sitio para el nombre: el de volver es solo la flecha */
+@media (max-width: 520px) {
+  .pagina-tabla #barra { gap: 8px; }
+  .pagina-tabla #volver { padding: 0 12px; }
+  .pagina-tabla #volver span:not(.onda) { display: none; }
+}
+
+/* El panel de la lupa (buscador.css), con los colores de estas páginas */
+#archivmanBuscador {
+  --toolbar-bg-color: var(--fondo);
+  --toolbar-border-color: var(--borde);
+  --field-bg-color: var(--tarjeta);
+  --main-color: var(--texto);
+}
+#archivmanBuscador mark { background: var(--marca); color: var(--marca-texto); }
 
 #hojas {
   flex: none;

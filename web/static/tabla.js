@@ -1,8 +1,12 @@
 // Hoja de cálculo: /tabla/<máquina>/<archivo>?h=<hoja>&q=&e=&m=&t=&c=#fila-N
 // El servidor la da ya leída (/api/tabla); aquí solo se pinta, siempre como
 // texto. La fila del resultado va elegida, lo buscado marcado, y ◀ ▶ llevan a
-// las demás filas que lo tienen.
+// las demás filas que lo tienen. La lupa busca en todas las hojas del libro
+// (buscador.js); al tocar un resultado se va a su fila, y ↩ vuelve a donde se
+// estaba. La dirección sigue llevando la búsqueda de la que se vino, para que
+// «← Buscar» vuelva a ella.
 
+import { crearBuscador, lupa } from "./buscador.js";
 import { pintar as pintarIconos } from "./iconos.js";
 import { ondas } from "./movimiento.js";
 import { el, urlVuelta } from "./tarjetas.js";
@@ -26,6 +30,15 @@ const siguiente = document.getElementById("siguiente");
 let encontradas = []; // filas (<tr>) con lo buscado
 let actual = -1; // la elegida, en `encontradas`
 let peticion = null;
+let hojaActual = "";
+// Lo que se marca: lo que se buscó antes de entrar o, tras usar la lupa, eso.
+// `filas`: claves de las que encontró la lupa, para que ◀ ▶ pasen justo por
+// las de su lista; null: las que marque el servidor.
+let consulta = { q: params.get("q") || "", e: params.get("e") || "", filas: null };
+const pila = []; // dónde se estaba antes de cada salto de la lupa
+
+const clave = (hoja, fila) => JSON.stringify([hoja, fila]);
+const vuelta = document.getElementById("vuelta");
 
 document.getElementById("volver").href = urlVuelta(params);
 document.getElementById("nombre").append(el("span", maquina, "rotulo"), resto.at(-1) ?? "");
@@ -56,7 +69,8 @@ function pintarFilas(filas) {
     const numero = el("th", String(f.n), "numero");
     numero.scope = "row";
     tr.append(numero);
-    const marcas = new Set(f.marcas);
+    const vale = !consulta.filas || consulta.filas.has(clave(hojaActual, f.n));
+    const marcas = new Set(vale ? f.marcas : []);
     const escritas = f.celdas.filter(Boolean).length;
     if (f.cabecera) tr.className = "encabezado"; // «cabecera» es la de las tarjetas
     else if (escritas === 1 && columnas > 1) tr.className = "apartado";
@@ -105,8 +119,44 @@ function mover(paso) {
   elegir(encontradas[(desde + paso + n) % n]);
 }
 
-/** `fila`: número de la fila a la que ir; null: la primera con lo buscado. */
-async function cargar(hoja, fila) {
+function pintarVuelta() {
+  vuelta.hidden = !pila.length;
+  vuelta.textContent = pila.length > 1 ? `↩ ${pila.length}` : "↩";
+}
+
+/** A una fila encontrada con la lupa, guardando dónde se está. */
+function saltar(r, { texto, resultados, completo }) {
+  const elegida = tabla.querySelector("tr.elegida");
+  pila.push({
+    hoja: hojaActual,
+    fila: elegida ? Number(elegida.id.replace("fila-", "")) : null,
+    consulta,
+    top: marco.scrollTop,
+    left: marco.scrollLeft,
+  });
+  pintarVuelta();
+  consulta = {
+    q: texto,
+    e: [...new Set(resultados.flatMap((x) => x.equivalentes || []))].join(" "),
+    // Con más filas de las que caben en la lista no se sabe cuáles faltan
+    filas: completo ? new Set(resultados.map((x) => clave(x.tabla, x.pagina))) : null,
+  };
+  cargar(r.tabla, r.pagina);
+}
+
+function volverDelSalto() {
+  const antes = pila.pop();
+  if (!antes) return;
+  pintarVuelta();
+  consulta = antes.consulta;
+  cargar(antes.hoja, antes.fila, antes);
+}
+
+/**
+ * `fila`: número de la fila a la que ir; null: la primera con lo buscado.
+ * `posicion` (al volver de un salto): deja la vista como estaba.
+ */
+async function cargar(hoja, fila, posicion) {
   peticion?.abort();
   const mia = (peticion = new AbortController());
   estado.textContent = "Cargando…";
@@ -116,8 +166,8 @@ async function cargar(hoja, fila) {
         maquina,
         archivo,
         hoja,
-        q: params.get("q") || "",
-        e: params.get("e") || "",
+        q: consulta.q,
+        e: consulta.e,
       })}`,
       { signal: mia.signal },
     );
@@ -128,14 +178,17 @@ async function cargar(hoja, fila) {
     if (!resp.ok) throw new Error(await resp.text());
     const datos = await resp.json();
     estado.textContent = datos.filas.length ? "" : "No hay nada escrito en esta tabla.";
+    hojaActual = datos.hoja;
     pintarHojas(datos.hojas, datos.hoja);
     pintarFilas(datos.filas);
     marco.scrollTo(0, 0);
-    elegir((fila && document.getElementById(`fila-${fila}`)) || encontradas[0]);
-    // Para que recargar deje la misma hoja
+    const pedida = fila && document.getElementById(`fila-${fila}`);
+    elegir(pedida || (posicion ? undefined : encontradas[0]));
+    if (posicion) marco.scrollTo(posicion.left, posicion.top);
+    // Para que recargar deje la misma hoja y fila
     const url = new URL(location.href);
     url.searchParams.set("h", datos.hoja);
-    if (!fila) url.hash = "";
+    url.hash = fila ? `fila-${fila}` : "";
     history.replaceState(null, "", url);
   } catch (e) {
     if (e.name !== "AbortError") estado.textContent = `Error: ${e.message}`;
@@ -144,6 +197,20 @@ async function cargar(hoja, fila) {
 
 anterior.addEventListener("click", () => mover(-1));
 siguiente.addEventListener("click", () => mover(1));
+vuelta.addEventListener("click", volverDelSalto);
+const botonLupa = document.getElementById("lupa");
+botonLupa.append(lupa());
+botonLupa.addEventListener(
+  "click",
+  crearBuscador({
+    titulo: "Buscar en esta tabla",
+    nada: "No sale en esta tabla.",
+    cosas: ["fila", "filas"],
+    dentro: () => `${maquina}/${archivo}`,
+    rotulo: (r) => `hoja «${r.tabla}» · fila ${r.pagina}`,
+    elegir: saltar,
+  }),
+);
 pintarIconos();
 ondas();
 cargar(params.get("h") || "", Number(location.hash.replace("#fila-", "")) || null);
