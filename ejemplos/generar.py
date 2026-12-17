@@ -597,7 +597,7 @@ def escribir_pdf(ruta: Path, hojas: list[Lienzo], titulo: str):
 # ---------------------------------------------------------------------------
 
 PRENSA = {
-    "carpeta": "prensa-15",
+    "carpeta": "prensa",
     "titulo": "PRENSA HIDRÁULICA 15",
     "instalacion": "=A1",
     "ubicacion": "+P2",
@@ -1190,8 +1190,8 @@ def hoja_cizalla(m):
 
 
 def main():
-    otras_e = ["prensa-15/hidraulico.pdf  (Esquema hidráulico, 3 hojas)"]
-    otras_h = ["prensa-15/electrico.pdf  (Esquema eléctrico, 7 hojas)"]
+    otras_e = ["prensa/hidraulico.pdf (Esquema hidráulico, 3 hojas)"]
+    otras_h = ["prensa/electrico.pdf (Esquema eléctrico, 7 hojas)"]
     electrico = [
         hoja_portada(PRENSA, TIPO_E, HOJAS_E, otras_e),
         hoja_potencia(PRENSA),
@@ -1203,9 +1203,9 @@ def main():
     ]
     hidraulico = [hoja_grupo(PRENSA), hoja_cilindro(PRENSA), hoja_componentes(PRENSA)]
     # La portada del hidráulico ya es la hoja del grupo; el índice va en el cajetín.
-    escribir_pdf(RAIZ / "prensa-15" / "electrico.pdf", electrico,
+    escribir_pdf(RAIZ / "prensa" / "electrico.pdf", electrico,
                  "Prensa hidráulica 15 - Esquema eléctrico (ejemplo ficticio)")
-    escribir_pdf(RAIZ / "prensa-15" / "hidraulico.pdf", hidraulico,
+    escribir_pdf(RAIZ / "prensa" / "hidraulico.pdf", hidraulico,
                  "Prensa hidráulica 15 - Esquema hidráulico (ejemplo ficticio)")
     cizalla = [hoja_portada(CIZALLA, TIPO_E, HOJAS_CIZ, []), hoja_cizalla(CIZALLA)]
     escribir_pdf(RAIZ / "cizalla-3" / "electrico.pdf", cizalla,
